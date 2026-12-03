@@ -1,0 +1,37 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.pytest_cache/
+.ruff_cache/
+
+# Experiment artifacts (regenerate from scripts; never commit)
+logs/
+runs/
+outputs/
+wandb/
+*.pt
+*.pth
+*.ckpt
+*.onnx
+results/raw/*
+results/processed/*
+results/figures/*
+!results/**/.gitkeep
+assets/videos/*
+!assets/videos/.gitkeep
+*.mp4
+*.gif
+
+# LaTeX build
+report/*.aux
+report/*.log
+report/*.out
+report/*.pdf
+report/*.bbl
+report/*.blg
+
+# Secrets / local
+.env
+*.local.*
