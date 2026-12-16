@@ -150,12 +150,12 @@ $$\hat{A}_t = \delta_t + \gamma\lambda(1 - d_t)\,\hat{A}_{t+1}$$
 **正確做法**：
 
 - GAE 中用 `terminated` 決定是否截斷 bootstrap（上式的 $d_t$）。
-- 遇到 truncation 時，把 $\gamma V(\cdot)$ 加到該步的 reward 上，再把該步當成 episode 結束（切斷遞迴）。兩種實作的差別在於用哪個 $V$：
-  - **mini PPO（較精確）**：使用 Gymnasium 自動 reset 前**真正的**下一個 observation $s_{\text{final}}$，加上 $\gamma V(s_{\text{final}})$。
-  - **RSL-RL 5.5.1（近似）**：`algorithms/ppo.py` 的 `process_env_step` 中為 `rewards += gamma * values * time_outs`，這裡的 `values` 是**當前**狀態的 $V(s_t)$，不是 $V(s_{t+1})$。原因是 Isaac Lab 在環境內自動 reset，拿不到 reset 前的 observation，因此用 $V(s_t) \approx V(s_{t+1})$ 近似（已於安裝版本原始碼核實）。
+- 遇到 truncation 時仍要 bootstrap，但要切斷遞迴。兩種實作的差別在於用哪個 $V$、以及放在哪裡：
+  - **mini PPO（較精確）**：每一步都儲存**真正的**下一個狀態的 value $V(s'_t)$。episode 在 $t$ 結束時，$s'_t$ 是 reset **之前**的最後狀態，不是新 episode 的第一個狀態。GAE 寫成 $\delta_t = r_t + \gamma(1-\text{terminated}_t)V(s'_t) - V(s_t)$、$\hat A_t = \delta_t + \gamma\lambda(1-\text{done}_t)\hat A_{t+1}$。這和「把 $\gamma V(s'_t)$ 加到 reward 上、再當成終止」在數學上等價。
+  - **RSL-RL 5.5.1（近似）**：把 $\gamma V$ 加到 reward 上。`algorithms/ppo.py` 的 `process_env_step` 中為 `rewards += gamma * values * time_outs`，這裡的 `values` 是**當前**狀態的 $V(s_t)$，不是 $V(s_{t+1})$。原因是 Isaac Lab 在環境內自動 reset，拿不到 reset 前的 observation，因此用 $V(s_t) \approx V(s_{t+1})$ 近似（已於安裝版本原始碼核實）。
 - 不論是 terminated 或 truncated，GAE 遞迴都**不可跨越 episode 邊界**：下一步已經是新 episode，$\hat A_{t+1}$ 不能傳回來。
 
-→ 程式：`mini_ppo/buffer.py`（`dones` 用於切斷遞迴；truncation 的 bootstrap 在 `train.py` rollout 中處理）
+→ 程式：`mini_ppo/buffer.py::compute_gae`（`terminated` 決定是否 bootstrap，`dones` 決定是否切斷遞迴）；測試 `mini_ppo/tests/test_buffer.py` 用手算的 3 步例子分別檢查「無結束」「termination」「truncation」三種情況。
 
 ⚠️ Pendulum-v1 **沒有** termination，只有 200 步的 truncation。如果錯誤地在每個 episode 結尾把 $V=0$，學習會明顯變差。這是 mini PPO 會用來驗證的一個實驗點。
 
