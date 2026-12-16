@@ -1,0 +1,5 @@
+# Method A: the official Go2 flat configuration, no latency during training.
+task: Isaac-Velocity-Flat-UnitreeGo2
+num_envs: 4096
+max_iterations: 300
+delay_steps: [0, 0]

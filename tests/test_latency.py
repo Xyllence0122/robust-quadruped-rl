@@ -53,3 +53,11 @@ def test_input_buffer_reuse_does_not_corrupt_history():
 def test_negative_delay_is_rejected():
     with pytest.raises(ValueError):
         ObservationDelay(-1, num_envs=3)
+
+
+def test_delay_can_change_up_to_max_delay():
+    delay = ObservationDelay(0, num_envs=3, max_delay=4)
+    for t in range(6):
+        delay(reading(t))
+    delay.delay[1] = 4
+    assert delay(reading(6))[:, 0].tolist() == [6.0, 102.0, 206.0]

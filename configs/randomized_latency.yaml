@@ -1,0 +1,5 @@
+# Method B: each robot gets a random latency per episode, 0 to 4 control steps (0 to 80 ms at 50 Hz).
+task: Isaac-Velocity-Flat-UnitreeGo2
+num_envs: 4096
+max_iterations: 300
+delay_steps: [0, 4]

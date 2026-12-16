@@ -21,7 +21,6 @@ import isaaclab_tasks  # noqa: F401
 from isaaclab.app import add_launcher_args, launch_simulation
 from isaaclab_rl.entrypoints.common import set_hydra_args
 from isaaclab_rl.rsl_rl import (
-    RslRlVecEnvWrapper,
     check_rsl_rl_version,
     create_rsl_rl_runner,
     handle_deprecated_rsl_rl_cfg,
@@ -29,33 +28,11 @@ from isaaclab_rl.rsl_rl import (
 from isaaclab_tasks.utils import resolve_task_config
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from robust_quadruped_rl.corruptions.latency import ObservationDelay  # noqa: E402
+from robust_quadruped_rl.environments.delayed_env import DelayedObsEnv  # noqa: E402
 
-NOT_SENSORS = {"velocity_commands", "actions"}
-
-
-def sensor_columns(base) -> torch.Tensor:
-    """Boolean mask over the policy observation: True where the value comes from a sensor."""
-    manager = base.observation_manager
-    mask = []
-    for name, shape in zip(manager.active_terms["policy"], manager.group_obs_term_dim["policy"]):
-        mask += [name not in NOT_SENSORS] * shape[0]
-    return torch.tensor(mask, device=base.device)
-
-
-def evaluate(env: RslRlVecEnvWrapper, policy, seed: int, delay_steps: int) -> dict[str, float]:
+def evaluate(env: DelayedObsEnv, policy, seed: int, delay_steps: int) -> dict[str, float]:
     base = env.unwrapped
-    base.reset(seed=seed)
-    delay = ObservationDelay(delay_steps, env.num_envs, base.device)
-    sensors = sensor_columns(base)
-
-    def corrupt(obs, reset=None):
-        policy_obs = obs["policy"].clone()
-        policy_obs[:, sensors] = delay(policy_obs[:, sensors], reset)
-        obs["policy"] = policy_obs
-        return obs
-
-    obs = corrupt(env.get_observations())
+    obs = env.restart((delay_steps, delay_steps), seed)
     alive = torch.ones(env.num_envs, dtype=torch.bool, device=base.device)
     fell = torch.zeros_like(alive)
     ret, length, err_xy, err_yaw = (torch.zeros(env.num_envs, device=base.device) for _ in range(4))
@@ -67,7 +44,6 @@ def evaluate(env: RslRlVecEnvWrapper, policy, seed: int, delay_steps: int) -> di
         err_xy += alive * (command[:, :2] - robot.data.root_lin_vel_b.torch[:, :2]).norm(dim=-1)
         err_yaw += alive * (command[:, 2] - robot.data.root_ang_vel_b.torch[:, 2]).abs()
         obs, reward, dones, _ = env.step(policy(obs))
-        obs = corrupt(obs, dones.bool())
         ret += alive * reward
         length += alive
         fell |= alive & base.termination_manager.terminated
@@ -107,7 +83,7 @@ def main():
     with launch_simulation(env_cfg, args):
         agent_cfg = handle_deprecated_rsl_rl_cfg(agent_cfg, check_rsl_rl_version())
         env = gym.make(args.task, cfg=env_cfg)
-        env = RslRlVecEnvWrapper(env, clip_actions=agent_cfg.clip_actions)
+        env = DelayedObsEnv(env, clip_actions=agent_cfg.clip_actions)
         runner = create_rsl_rl_runner(env, agent_cfg)
         for run in args.runs:
             runner.load(str(run / args.checkpoint))
