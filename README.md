@@ -1,7 +1,8 @@
 # Robust Quadruped Locomotion under Observation Corruptions
 
-> **Status: work in progress.** The environment setup and a from-scratch PPO study are underway.
-> No robustness results have been produced yet. This README separates what is **done** from what is **planned**.
+> **Status: work in progress.** A from-scratch PPO, a scaled-down reproduction of Rudin et al. (2021), and a first
+> latency study are done. All results below are **preliminary** (few seeds, flat terrain only).
+> This README separates what is **done** from what is **planned**.
 
 ## Overview
 
@@ -61,12 +62,54 @@ Robustness is judged by velocity-tracking error, fall rate, and episode length, 
 | Environment audit and official compatibility check | ✅ Done ([`docs/ENVIRONMENT_AUDIT.md`](docs/ENVIRONMENT_AUDIT.md)) |
 | Isaac Lab 3.0.0 install and Go2 training smoke test | ✅ Done (see measurements below) |
 | RL theory notes, from MDP to PPO | ✅ Done ([`docs/THEORY_NOTES.md`](docs/THEORY_NOTES.md)) |
-| From-scratch PPO (`mini_ppo/`) on Pendulum-v1 | 🚧 In progress: actor and critic networks with tests done |
+| From-scratch PPO (`mini_ppo/`) on Pendulum-v1 | 🚧 Networks, GAE buffer, PPO update, training loop, reward normalization, 42 tests done; evaluation script and ablations next |
+| Scaled-down reproduction of Rudin et al. (2021): number of parallel robots | ✅ First pass done (1 training seed) |
+| Official Go2 flat baseline (3 seeds) | ✅ Trained; documentation of observations, actions, and rewards still to write |
+| Observation corruption framework | 🚧 Latency done (FIFO buffer, per-robot delay, reset handling, 11 tests); noise and dropout planned |
+| Latency experiment: Method A vs. Method B (3 seeds) | ✅ First pass done |
 | Literature survey | ⏳ Planned |
-| Official Go2 baseline reproduction | ⏳ Planned |
-| Observation corruption framework and unit tests | ⏳ Planned |
-| Multi-seed experiments (Methods A and B) | ⏳ Planned |
 | Report | ⏳ Planned |
+
+## Preliminary results
+
+### From-scratch PPO on Pendulum-v1 (3 seeds, 300k steps)
+
+| Setting | Mean episode return, last 10% of training |
+|---|---|
+| Raw rewards + value-loss clipping | −674 ± 208 |
+| Raw rewards, no value-loss clipping | −882 ± 75 |
+| **Reward normalization + value-loss clipping** (CleanRL's setting) | **−163 ± 4** |
+
+With raw rewards (returns near −1000), the critic barely learns (explained variance below 0.3 for most of training).
+Scaling rewards by the running standard deviation of the discounted return fixes it.
+Reproduce: `uv run python -m mini_ppo.train --run-name rewnorm_s1`, then `uv run python -m mini_ppo.plot_curves default no_vclip rewnorm --out results/figures/mini_ppo_pendulum.png`.
+
+### Rudin et al. (2021), scaled down: fixed batch of 98,304 samples per update (1 training seed)
+
+| Robots × steps per robot | Fall rate | Velocity error (m/s) | Training time |
+|---|---|---|---|
+| 512 × 192 | 9.5% | 0.157 | 8.5 min |
+| 2,048 × 48 | 7.3% | 0.144 | 4.2 min |
+| 4,096 × 24 (official) | 7.7% | 0.151 | 3.4 min |
+| 8,192 × 12 | 18.2% | 0.382 | 3.1 min |
+| 16,384 × 6 | 43.5% | 0.637 | 3.2 min |
+
+More robots shorten training until each robot collects too few steps per rollout, after which the policy degrades.
+Single training seed: treat as a first pass.
+
+### Observation latency, Method A vs. Method B (3 training seeds, 1,024 evaluation episodes each)
+
+| Latency at evaluation | A: fall rate | B: fall rate | A: velocity error | B: velocity error |
+|---|---|---|---|---|
+| 0 ms | 12.1 ± 3.6% | 23.2 ± 9.9% | **0.165** | 0.641 |
+| 40 ms | 69.2 ± 2.4% | **22.8 ± 12.0%** | 0.401 | 0.606 |
+| 80 ms | 99.9% | **31.2 ± 13.4%** | 0.695 | 0.603 |
+| 160 ms (unseen by B) | 100% | 87.4 ± 4.9% | 0.802 | 0.649 |
+
+A is trained without latency; B samples 0–80 ms per robot and episode. B is far more robust to latency inside its
+training range, but tracks velocity commands about 4× worse without latency and fails beyond its training range.
+Whether B under-tracks because it learned a conservative gait or because 300 iterations are too few is not yet tested.
+Evaluation is not bit-exact on GPU: re-running one condition changed its fall rate by about 1 percentage point.
 
 ## Setup
 
@@ -115,11 +158,11 @@ uv run isaaclab train --rl_library rsl_rl --task Isaac-Velocity-Flat-UnitreeGo2 
 
 ```text
 robust-quadruped-rl/
-├── mini_ppo/               # From-scratch PPO for learning (networks, GAE buffer, PPO update, tests)
-├── robust_quadruped_rl/    # Corruption modules, environment wrappers, evaluation (planned)
-├── configs/                # Training and evaluation configs (planned)
-├── scripts/                # Train, evaluate, and plot scripts (planned)
-├── tests/                  # Unit tests for the corruption framework (planned)
+├── mini_ppo/               # From-scratch PPO: networks, GAE buffer, PPO update, training, plots, tests
+├── robust_quadruped_rl/    # Latency corruption and the delayed-observation Isaac Lab wrapper
+├── configs/                # Method A and Method B training configs
+├── scripts/                # Go2 training, checkpoint evaluation, 3D playback, and plot scripts
+├── tests/                  # Unit tests for the corruption framework
 ├── docs/                   # Environment audit, theory notes, troubleshooting log
 ├── report/                 # Research report (planned)
 └── results/                # Raw logs and generated figures (not committed)
