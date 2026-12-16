@@ -1,0 +1,25 @@
+# mini PPO on Pendulum-v1. Starting point: CleanRL ppo_continuous_action.py defaults.
+# Override any key from the command line, e.g. --set gamma=0.9 --set ppo.clip=0.5
+env_id: Pendulum-v1
+seed: 1
+total_steps: 300000
+num_envs: 1
+num_steps: 2048            # rollout length per environment (T)
+gamma: 0.99
+lam: 0.95
+lr: 3.0e-4
+anneal_lr: true            # linear decay to 0, as in CleanRL
+hidden: [64, 64]
+init_log_std: 0.0
+normalize_reward: true      # scale rewards by the running std of the discounted return (as CleanRL)
+truncation_bootstrap: true # false = treat time limits as terminations (CleanRL's simplification)
+ppo:
+  clip: 0.2
+  clip_value_loss: true
+  value_coef: 0.5
+  entropy_coef: 0.0
+  epochs: 10
+  num_minibatches: 32
+  max_grad_norm: 0.5
+  normalize_advantages: true
+# Differences from CleanRL: no observation normalization; time limits bootstrap (truncation_bootstrap).
