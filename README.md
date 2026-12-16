@@ -59,18 +59,20 @@ Robustness is judged by velocity-tracking error, fall rate, and episode length, 
 
 | Stage | Status |
 |---|---|
-| Environment audit and official compatibility check | ✅ Done ([`docs/ENVIRONMENT_AUDIT.md`](docs/ENVIRONMENT_AUDIT.md)) |
-| Isaac Lab 3.0.0 install and Go2 training smoke test | ✅ Done (see measurements below) |
-| RL theory notes, from MDP to PPO | ✅ Done ([`docs/THEORY_NOTES.md`](docs/THEORY_NOTES.md)) |
-| From-scratch PPO (`mini_ppo/`) on Pendulum-v1 | 🚧 Networks, GAE buffer, PPO update, training loop, reward normalization, 42 tests done; evaluation script and ablations next |
-| Scaled-down reproduction of Rudin et al. (2021): number of parallel robots | ✅ First pass done (1 training seed) |
-| Official Go2 flat baseline (3 seeds) | ✅ Trained; documentation of observations, actions, and rewards still to write |
-| Observation corruption framework | 🚧 Latency done (FIFO buffer, per-robot delay, reset handling, 11 tests); noise and dropout planned |
-| Latency experiment: Method A vs. Method B (3 seeds) | ✅ First pass done |
-| Literature survey | ⏳ Planned |
-| Report | ⏳ Planned |
+| Environment audit and official compatibility check | Done ([`docs/ENVIRONMENT_AUDIT.md`](docs/ENVIRONMENT_AUDIT.md)) |
+| Isaac Lab 3.0.0 install and Go2 training smoke test | Done (see measurements below) |
+| RL theory notes, from MDP to PPO | Done ([`docs/THEORY_NOTES.md`](docs/THEORY_NOTES.md)) |
+| From-scratch PPO (`mini_ppo/`) on Pendulum-v1 | In progress: networks, GAE buffer, PPO update, training loop, reward normalization, 42 tests done; evaluation script and ablations next |
+| Scaled-down reproduction of Rudin et al. (2021): number of parallel robots | Done, first pass (1 training seed) |
+| Official Go2 flat baseline (3 seeds) | Trained; documentation of observations, actions, and rewards still to write |
+| Observation corruption framework | In progress: latency done (FIFO buffer, per-robot delay, reset handling, 11 tests); noise and dropout planned |
+| Latency experiment: Method A vs. Method B (3 seeds) | Done, first pass |
+| Literature survey | Planned |
+| Report | Planned |
 
 ## Preliminary results
+
+Figures in `docs/figures/` are snapshots. The scripts named under each result regenerate them into `results/figures/`.
 
 ### From-scratch PPO on Pendulum-v1 (3 seeds, 300k steps)
 
@@ -84,6 +86,8 @@ With raw rewards (returns near −1000), the critic barely learns (explained var
 Scaling rewards by the running standard deviation of the discounted return fixes it.
 Reproduce: `uv run python -m mini_ppo.train --run-name rewnorm_s1`, then `uv run python -m mini_ppo.plot_curves default no_vclip rewnorm --out results/figures/mini_ppo_pendulum.png`.
 
+![mini PPO learning curves on Pendulum-v1](docs/figures/mini_ppo_pendulum.png)
+
 ### Rudin et al. (2021), scaled down: fixed batch of 98,304 samples per update (1 training seed)
 
 | Robots × steps per robot | Fall rate | Velocity error (m/s) | Training time |
@@ -95,7 +99,9 @@ Reproduce: `uv run python -m mini_ppo.train --run-name rewnorm_s1`, then `uv run
 | 16,384 × 6 | 43.5% | 0.637 | 3.2 min |
 
 More robots shorten training until each robot collects too few steps per rollout, after which the policy degrades.
-Single training seed: treat as a first pass.
+Single training seed: treat as a first pass. Scripts: `scripts/run_parallelism_sweep.sh`, `scripts/plot_parallelism_sweep.py`.
+
+![Parallelism sweep on Go2 flat terrain](docs/figures/parallelism_sweep.png)
 
 ### Observation latency, Method A vs. Method B (3 training seeds, 1,024 evaluation episodes each)
 
@@ -110,6 +116,14 @@ A is trained without latency; B samples 0–80 ms per robot and episode. B is fa
 training range, but tracks velocity commands about 4× worse without latency and fails beyond its training range.
 Whether B under-tracks because it learned a conservative gait or because 300 iterations are too few is not yet tested.
 Evaluation is not bit-exact on GPU: re-running one condition changed its fall rate by about 1 percentage point.
+Scripts: `scripts/run_latency_training.sh`, `scripts/plot_latency_training.py`; watch a policy with `scripts/play_delayed.py`.
+
+![Method A vs. Method B under observation latency](docs/figures/latency_training.png)
+
+The same collapse at 40 ms appears for policies trained without latency regardless of the number of parallel robots
+(1 training seed each, `scripts/plot_latency.py`):
+
+![Latency evaluation of the parallelism-sweep policies](docs/figures/latency.png)
 
 ## Setup
 

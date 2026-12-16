@@ -1,7 +1,7 @@
 # Theory Notes：從 MDP 到 PPO
 
 > 目標：讀完之後，能在白板上推導 PPO 的每個 loss，並能指出 `mini_ppo/` 中對應的程式碼。
-> 每節最後的「→ 程式」標示實作位置；「⚠️ 常見錯誤」是面試與除錯時最常出問題的地方。
+> 每節最後的「→ 程式」標示實作位置；「**常見錯誤**」與「**注意**」標出面試與除錯時最常出問題的地方。
 >
 > 主要參考（皆為原始論文或官方實作）：
 > - Sutton & Barto, *Reinforcement Learning: An Introduction*, 2nd ed., 2018.
@@ -47,7 +47,7 @@ $$P(s_{t+1} \mid s_t, a_t, s_{t-1}, a_{t-1}, \dots) = P(s_{t+1} \mid s_t, a_t)$$
 
 這三者都把原本（近似）Markov 的 observation 變成非 Markov。一個只看 $o_t$ 的 MLP policy 理論上不再是最優；**記憶**（history stacking、RNN）可以透過 $o_{t-H:t}$ 部分恢復資訊。這就是 Method C（history-based policy）的理論動機。
 
-⚠️ 即使是「clean」的 Go2 任務也不是完全 Markov：policy 看不到地面摩擦係數、外力等隨機化參數。
+**注意**：即使是「clean」的 Go2 任務也不是完全 Markov：policy 看不到地面摩擦係數、外力等隨機化參數。
 
 ## 3. Policy、Return、Discount
 
@@ -98,7 +98,7 @@ $$\nabla_\theta J(\theta) = \mathbb{E}_{\pi_\theta}\left[\sum_t \nabla_\theta \l
 
 直覺：$\nabla_\theta \log \pi_\theta(a_t \mid s_t)$ 指向「讓這個動作更可能」的方向，再用 $\hat A_t$ 加權。好的動作被推高，壞的被壓低。
 
-⚠️ 這是對**期望值**的梯度，用有限樣本估計時變異很大。後面的 Actor-Critic、GAE、PPO 都是在處理這個變異或穩定性問題。
+**常見錯誤**：忘了這是對**期望值**的梯度，用有限樣本估計時變異很大。後面的 Actor-Critic、GAE、PPO 都是在處理這個變異或穩定性問題。
 
 ## 8. Actor-Critic
 
@@ -157,7 +157,7 @@ $$\hat{A}_t = \delta_t + \gamma\lambda(1 - d_t)\,\hat{A}_{t+1}$$
 
 → 程式：`mini_ppo/buffer.py::compute_gae`（`terminated` 決定是否 bootstrap，`dones` 決定是否切斷遞迴）；測試 `mini_ppo/tests/test_buffer.py` 用手算的 3 步例子分別檢查「無結束」「termination」「truncation」三種情況。
 
-⚠️ Pendulum-v1 **沒有** termination，只有 200 步的 truncation。如果錯誤地在每個 episode 結尾把 $V=0$，學習會明顯變差。這是 mini PPO 會用來驗證的一個實驗點。
+**常見錯誤**：Pendulum-v1 **沒有** termination，只有 200 步的 truncation。如果錯誤地在每個 episode 結尾把 $V=0$，學習會明顯變差。這是 mini PPO 會用來驗證的一個實驗點。
 
 ## 11. PPO Clipped Objective
 

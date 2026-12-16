@@ -41,8 +41,8 @@
 - 最新正式版：**v3.0.0**（GitHub 標記為 Latest，發布日標示為 "20 Oct"，頁面未寫年份，依 EA／beta 時間推定為 2026）。`main` 分支已將版本號提升到 3.1.0，但目前沒有 3.1.0 tag，視為開發中版本。
 - 官方 release 原文："targets Isaac Sim 6.2, Python 3.12, PyTorch 2.11 with CUDA 13.0, NVIDIA Warp 1.17, Newton 1.6.1, and RSL-RL 5.5.1."
 - OS："Ubuntu 22.04+ on x86_64 …"
-- GPU："The default CUDA 13 stack requires Turing or newer (compute capability 7.5+)." → 本機 8.9 ✅
-- Driver："`580.65.06` or newer on Linux" → 本機 595.99.02 ✅
+- GPU："The default CUDA 13 stack requires Turing or newer (compute capability 7.5+)." → 本機 8.9，符合
+- Driver："`580.65.06` or newer on Linux" → 本機 595.99.02，符合
 - **Isaac Sim 已變成可選**："Isaac Lab installs Newton by default. The standard installation runs without Isaac Sim."
   - 需要 Isaac Sim 的功能：PhysX（`physics=isaacsim_physx`）、RTX 渲染、ROS bridge、XR、livestream、Kit 工具。
   - Kit-less 選項：physics `newton_mjwarp`、`ovphysx`；visualizer `newton_gl`、`viser`、`rerun`。
@@ -69,11 +69,11 @@
 | ANYmal-C | `IsaacContrib-Velocity-Flat-AnymalC`、`IsaacContrib-Velocity-Rough-AnymalC` | contrib | rsl_rl（含 symmetry）、rl_games、skrl |
 | 其他 | core：`anymal_d`；contrib：`a1`、`anymal_b`、`spot` | — | 未逐一讀取 |
 
-> ⚠️ 3.0 的 task 名稱與 2.x 不同（2.x 使用 `Isaac-Velocity-Flat-Unitree-Go2-v0` 這類寫法）。網路上的舊教學指令**不可直接套用**。安裝後必須以 `uv run isaaclab train --rl_library rsl_rl --task <ID> --help` 再次確認，官方文件也說明 help 的輸出才是 physics 選項的準據。
+> **注意**：3.0 的 task 名稱與 2.x 不同（2.x 使用 `Isaac-Velocity-Flat-Unitree-Go2-v0` 這類寫法）。網路上的舊教學指令**不可直接套用**。安裝後必須以 `uv run isaaclab train --rl_library rsl_rl --task <ID> --help` 再次確認，官方文件也說明 help 的輸出才是 physics 選項的準據。
 
 **Go2 Flat 關鍵設定（從原始碼讀取，安裝後需以 runtime 輸出再次核實）：**
 
-- 預設 physics：`self.sim.physics.default = newton_mjwarp`，即 kit-less，**不需要 Isaac Sim** ✅
+- 預設 physics：`self.sim.physics.default = newton_mjwarp`，即 kit-less，**不需要 Isaac Sim**
 - `sim.dt = 0.005`、`decimation = 4` → control period 0.02 s（**50 Hz**），所以 1 control step = 20 ms
 - `episode_length_s = 20.0`；預設 `num_envs = 4096`
 - Action：`joint_pos`，`scale = 0.25`（joint position target 加 PD／DC motor actuator）
@@ -100,12 +100,12 @@
 
 | 面向 | 評估 |
 |---|---|
-| Isaac Lab 3.0 Newton（kit-less, headless） | ✅ 規格符合：driver、CC 8.9、Ubuntu 24.04、Python 3.12、glibc 2.39 都在官方範圍內 |
-| Isaac Sim 6.2（PhysX/RTX） | ❌ VRAM 8 GB 低於官方最低 16 GB。不採用，除非有特定需求 |
-| 4096 envs | ✅ 實測峰值 888 MiB、0.68 s/iteration（見第 9 節） |
-| RAM 30 GiB | ✅ 足夠 kit-less 訓練 |
-| 磁碟 219 GB | ✅ 充足 |
-| 筆電散熱、功耗 | ⚠️ GPU 上限 35 W（`nvidia-smi` Pwr Cap），長時間訓練可能降頻，wall-clock 時間需實測 |
+| Isaac Lab 3.0 Newton（kit-less, headless） | 符合。規格符合：driver、CC 8.9、Ubuntu 24.04、Python 3.12、glibc 2.39 都在官方範圍內 |
+| Isaac Sim 6.2（PhysX/RTX） | 不適合。VRAM 8 GB 低於官方最低 16 GB。不採用，除非有特定需求 |
+| 4096 envs | 符合。實測峰值 888 MiB、0.68 s/iteration（見第 9 節） |
+| RAM 30 GiB | 符合。足夠 kit-less 訓練 |
+| 磁碟 219 GB | 符合。充足 |
+| 筆電散熱、功耗 | 需注意。GPU 上限 35 W（`nvidia-smi` Pwr Cap），長時間訓練可能降頻，wall-clock 時間需實測 |
 
 ## 4. 預估空間需求（估計值，安裝後實測更新）
 
@@ -139,7 +139,7 @@
 
 | | **A. Isaac Lab 3.0 + Newton（推薦）** | B. Isaac Lab 3.0 + Isaac Sim PhysX | C. MuJoCo Playground 0.2.0（rss2025, JAX） |
 |---|---|---|---|
-| Go2 | ✅ core task | ✅ | ❌（Go1、Spot、Barkour） |
+| Go2 | 有（core task） | 有 | 無（只有 Go1、Spot、Barkour） |
 | RL lib | RSL-RL 5.5.1（PyTorch） | 同左 | Brax PPO（JAX）；另有 `train-rsl-ppo` |
 | 需 Isaac Sim | 否 | 是 | 否 |
 | 本機 VRAM 符合度 | 高（headless） | 低（官方最低 16 GB） | 高 |
