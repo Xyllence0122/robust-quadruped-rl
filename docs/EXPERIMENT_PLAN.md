@@ -1,0 +1,95 @@
+# Experiment Plan: Borrowed Time
+
+Experiments for [`PROPOSAL.md`](PROPOSAL.md). **None of these have been run, and the code marked "new" does not exist yet.**
+They are numbered BT1-BT6 to keep them apart from E0-E8 in [`EXPERIMENT_GAPS.md`](EXPERIMENT_GAPS.md), which repair and extend the finished latency study.
+
+## Order
+
+| Step | What | Why first |
+|---|---|---|
+| 0 | E0 and E1 | Save the raw data and explain the 20 ms anomaly. BT1 builds on the same evaluation script |
+| 1 | **BT1** | Decides whether the topic holds |
+| 2 | E2 and E3 | A properly trained delay-randomized policy and a memory policy are baselines for BT3 |
+| 3 | BT2, BT3 | The estimate, then the behavior |
+| 4 | BT4, BT5 | Asynchronous data, then unseen conditions |
+| 5 | BT6 | Hardware |
+
+| # | Question | Stop or change if |
+|---|---|---|
+| BT1 | Does the way of walking change how long the robot lasts without data? | All ways of walking last about equally long: change topic |
+| BT2 | Can the remaining time be predicted? | Speed alone predicts it equally well: use a simple rule instead |
+| BT3 | Can the policy last longer than the baselines? | It does not beat "slow down when data is old": keep only the estimate as a contribution |
+| BT4 | Does one policy also handle asynchronous and delayed data? | It only helps with full interruption: narrow the scope to that |
+| BT5 | Does it hold in unseen conditions? | Calibration breaks: report the range where it is valid |
+| BT6 | Does it work on a real robot? | Simulation is too optimistic: recalibrate with robot data first |
+
+## BT1. Does the way of walking matter?
+
+**Setup.** Task `Isaac-Velocity-Flat-UnitreeGo2`, 50 Hz control, existing checkpoints of methods A and B, 3 training seeds each.
+
+**Procedure.**
+1. Let each robot walk normally, then freeze its sensor readings at a random time after it has reached a steady gait.
+2. Keep the policy running on the frozen readings. The velocity command and the previous action stay current, as in the latency study.
+3. Record the time from the freeze to the fall. A robot still up at the time limit is recorded as "at least this long" (censored).
+
+**Conditions.**
+
+| Part | Vary | Needs training |
+|---|---|---|
+| BT1a | Commanded speed: 0, 0.5, 1.0 m/s | No |
+| BT1b | Which readings freeze: all, IMU only, joints only | No |
+| BT1c | Way of walking **at the same speed**: stance width, step frequency, body height | Yes, a few policy variants |
+
+BT1c is the real test. BT1a alone is not enough, because "slower is safer" is obvious and needs no learned estimate.
+
+**Needs code.**
+- New: a freeze option next to `robust_quadruped_rl/corruptions/latency.py`, with a start time per robot, a sensor mask, and unit tests for start, reset, and mask.
+- New: an evaluation script that stores one row per robot. `evaluate_checkpoints.py` only stores averages.
+- The base linear velocity is part of the observation but cannot be measured directly on a real robot. Report results with it frozen together with the IMU.
+
+**Report.** Survival curves, the median time to fall, and the mean survival time up to the limit, per training seed. Check that the achieved speed, not only the commanded speed, matches in BT1c.
+
+**Decision rule (provisional, fixed before running).** Continue if, at matched speed, the best way of walking lasts at least 1.5 times as long as the worst, in the same direction for all 3 training seeds.
+
+## BT2. Can the remaining time be predicted?
+
+- **Data.** Rollouts from BT1 plus freezes from more states. Split by episode and by training seed, so that near-identical states never appear in both training and test sets.
+- **Model.** Start with a small recurrent network that outputs the probability of still standing after each time step.
+- **Compare with.** A constant, speed only, and speed plus body tilt.
+- **Metrics.** Calibration at the 95% level, prediction error on uncensored falls, and how often the prediction is too optimistic. Too optimistic is the dangerous direction and is reported separately.
+
+## BT3. Can the policy last longer?
+
+| Baseline | Purpose |
+|---|---|
+| Standard policy that reuses the last reading | Current default |
+| Delay and dropout randomization with memory | Strongest simple alternative |
+| Time-stamped input, no estimate | Shows whether the estimate adds anything |
+| Rule: slow down and stop when data is old | The method must beat this |
+| TARC-style variable action duration | Closest published work |
+
+- **Metrics.** Fall rate, safe walking time after the interruption, average speed, and unnecessary stops.
+- **Fairness.** Same training budget and seeds. Compare fall rates at similar average speed, otherwise walking slowly wins by default.
+- **After training.** Repeat the BT2 calibration check, because the new policy changes the time to fall.
+
+## BT4. Asynchronous and delayed data
+
+Different rates for IMU and joints, random delay, and random drops, first one at a time and then combined. One policy is used for all cases, without retraining. Control stays at 50 Hz.
+
+## BT5. Unseen conditions
+
+Longer delays and interruptions than in training, payload, friction, and rough terrain. Change one factor at a time. Report where calibration fails instead of only the average.
+
+## BT6. Hardware
+
+- Freeze data in software only. The robot's own low-level protection and the emergency stop stay active at all times.
+- Use a tether and mats. Start with standing, then low speed and short interruptions, and increase one factor at a time.
+- Compare the predicted and the measured order of conditions first, and absolute times second.
+- Needs lab approval and a robot that accepts joint commands.
+
+## Rules for every experiment
+
+- At least 3 training seeds; report all of them, including failed runs.
+- Fix the decision rule before looking at the results.
+- Record commit hash, exact command, seeds, Isaac Lab version, and training time.
+- Commit the per-robot results behind every figure.
