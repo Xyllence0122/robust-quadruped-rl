@@ -1,0 +1,143 @@
+# Missing Experiments
+
+What is missing, why it matters, and how to run it on the Ubuntu machine. **None of these have been run yet.**
+Time estimates scale the measured 3.4 min for 300 iterations with 4,096 robots; they exclude start-up and evaluation.
+
+| # | Experiment | Priority | Code ready? | Training time |
+|---|---|---|---|---|
+| E0 | Save the raw results behind the current figures | High | Yes | none |
+| E1 | Explain the lower fall rate at 20 ms | High | Yes | none |
+| E2 | Train A and B longer | High | Yes | about 1.7 h |
+| E3 | History and action-history policy (Method C) | High | No | to measure |
+| E4 | Parallelism sweep with 3 seeds | Medium | Training yes, plot no | about 45 min |
+| E5 | Truly clean baseline (no observation noise) | Medium | No | about 10 min |
+| E6 | Sensor noise and dropout | Medium | No | to measure |
+| E7 | Mini PPO ablations and evaluation script | Low | Partly | CPU only |
+| E8 | Rough terrain | Low | No | to measure |
+
+## Setup
+
+```bash
+git fetch origin
+git worktree add ../rqrl-lab docs/lab-application
+cd ../rqrl-lab
+export REPO="$PWD"
+```
+
+`logs/` and `results/raw/` are ignored by Git, so earlier checkpoints stay in the original clone. Point to them with:
+
+```bash
+export OLD="$HOME/path/to/robust-quadruped-rl"   # edit this
+```
+
+Run Isaac Lab commands from `~/IsaacLab`.
+
+## E0. Save the raw results
+
+**Why.** The figures cannot be checked from a fresh clone, because the CSV files behind them were never committed.
+The exact evaluation command behind `docs/figures/latency.png` was not recorded either.
+
+```bash
+mkdir -p "$REPO/docs/data"
+cp "$OLD/results/raw/latency_training/eval.csv"   "$REPO/docs/data/latency_training_eval.csv"
+cp "$OLD/results/raw/parallelism_sweep/eval.csv"  "$REPO/docs/data/parallelism_sweep_eval.csv"
+for f in "$OLD"/results/raw/latency/eval_*.csv; do cp "$f" "$REPO/docs/data/latency_$(basename "$f")"; done
+```
+
+**Done when.** The three data sets are committed, the README tables match them, and the `latency.png` command is written down.
+
+## E1. Lower fall rate at 20 ms than at 0 ms
+
+**Why.** Method A falls in 12.1% of episodes at 0 ms but less at 20 ms, and the sweep policies show the same direction.
+More latency should not help. `run_latency_training.sh` always evaluates 0 ms first, so evaluation order is one possible cause.
+
+```bash
+cd ~/IsaacLab
+RUNS="$OLD/logs/latency/baseline_s42 $OLD/logs/latency/baseline_s43 $OLD/logs/latency/baseline_s44"
+# reversed order
+uv run --no-sync python "$REPO/scripts/evaluate_checkpoints.py" --delay_steps 8 4 2 1 0 \
+    --seeds 1000 1001 1002 --out "$REPO/results/raw/order/reversed.csv" $RUNS
+# same condition repeated
+uv run --no-sync python "$REPO/scripts/evaluate_checkpoints.py" --delay_steps 0 0 0 1 1 1 \
+    --seeds 1000 --out "$REPO/results/raw/order/repeated.csv" $RUNS
+```
+
+**Read the result.**
+- The gap follows the order: the evaluation has a bug. Fix it and redo every latency table.
+- The gap stays at 20 ms across evaluation seeds: it is a property of these policies. Look at gait and commanded speed.
+- The gap disappears with more seeds: it was noise.
+
+**Done when.** One of these three is supported by data. Do this before E2, because every later result uses the same script.
+
+## E2. Train A and B longer
+
+**Why.** Method B tracks about 4x worse than A without latency. Either B learned a conservative gait, or 300 iterations are too few for the harder problem.
+
+```bash
+cd ~/IsaacLab
+for s in 42 43 44; do for m in baseline randomized_latency; do
+  uv run --no-sync python "$REPO/scripts/train.py" --config "$REPO/configs/$m.yaml" --seed $s \
+      --max_iterations 1500 --log_root "$REPO/logs/latency_1500"
+done; done
+ls "$REPO/logs/latency_1500/baseline_s42"   # confirm the name of the last checkpoint
+uv run --no-sync python "$REPO/scripts/evaluate_checkpoints.py" --checkpoint model_1499.pt \
+    --delay_steps 0 1 2 4 8 --seeds 1000 --out "$REPO/results/raw/latency_1500/eval.csv" \
+    "$REPO"/logs/latency_1500/*_s4?
+```
+
+**Read the result.** If B's error at 0 ms approaches A's, it was under-trained. If it stays high while the reward curve is flat, the trade-off is real for this observation set, and E3 is the next test.
+
+**Done when.** All 6 runs are evaluated and reported, including any that fail.
+
+## E3. History policy (Method C)
+
+**Why.** Delay theory says the actions taken since the last observation are needed to recover the state. The policy currently receives only the previous action.
+
+**Needs code.** A history buffer in `DelayedObsEnv`, with a config option and unit tests for reset handling.
+
+| Variant | Actor input |
+|---|---|
+| B | Delayed observation (current setup) |
+| C1 | B + last 8 actions |
+| C2 | B + last 8 delayed observations |
+| C3 | Both |
+
+**Done when.** Each variant has 3 seeds on the same latency grid, with the same number of training iterations.
+**Hypothesis.** C1 recovers most of the tracking lost by B. If it does not, missing action history is not the main cause.
+
+## E4. Parallelism sweep with 3 seeds
+
+```bash
+"$REPO/scripts/run_parallelism_sweep.sh" 43 512 2048 4096 8192 16384
+"$REPO/scripts/run_parallelism_sweep.sh" 44 512 2048 4096 8192 16384
+```
+
+**Needs code.** `plot_parallelism_sweep.py` stores one curve per robot count, so extra seeds overwrite each other. It has to average over seeds first.
+**Done when.** The table reports mean and standard deviation over seeds 42, 43, and 44.
+
+## E5. Truly clean baseline
+
+**Why.** The official task adds uniform observation noise by default, and `train.py` does not turn it off. Method A is therefore "official noise, no latency", not noise-free.
+
+**Needs code.** A config key that sets the policy group's `enable_corruption` to false, for training and for evaluation.
+**Done when.** Noise-free and official baselines (3 seeds each) are compared under both evaluation settings.
+
+## E6. Sensor noise and dropout
+
+**Needs code.** Two modules next to `corruptions/latency.py`, with tests like `tests/test_latency.py`.
+Added noise must be defined relative to the official noise that is already present. Decide first whether base linear velocity may be dropped, since it cannot be measured directly on a real robot.
+**Done when.** Each corruption is swept alone before any combination.
+
+## E7. Mini PPO
+
+- Evaluation script with a deterministic policy (needs code).
+- Truncation ablation, which already has a flag:
+  `for s in 1 2 3; do uv run python -m mini_ppo.train --run-name trunc_off_s$s --set truncation_bootstrap=false --set seed=$s; done`
+
+## E8. Rough terrain
+
+Only after E1-E3. Registered task: `Isaac-Velocity-Rough-UnitreeGo2`. The latency wrapper has not been tested with height-scan observations.
+
+## Record for every run
+
+Commit hash, exact command, seeds, Isaac Lab version, training time, and failed runs.
