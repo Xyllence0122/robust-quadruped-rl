@@ -26,15 +26,18 @@ It does not propose a new algorithm.
 
 ```mermaid
 flowchart LR
-    S[Isaac Lab simulator<br/>Unitree Go2, Newton physics] -->|clean proprioception| C[Observation corruption<br/>latency / noise / dropout]
+    S[Isaac Lab simulator<br/>Unitree Go2, Newton physics] -->|proprioception + official noise| C[Observation corruption<br/>latency / noise / dropout]
     C -->|corrupted obs| A[Actor<br/>PPO policy]
-    S -->|clean obs| V[Critic<br/>training only]
+    S -->|undelayed obs| V[Critic<br/>training only]
     A -->|12 joint position targets| S
 ```
 
 Corruptions are applied to the **actor's observations only**. The critic is used only during training,
-so it keeps clean observations (an asymmetric actor-critic). This is a documented deviation from the official
+so it keeps uncorrupted observations (an asymmetric actor-critic). This is a documented deviation from the official
 configuration, where the actor and critic share one observation group.
+
+The official task adds uniform observation noise by default, and this project currently leaves it on for the actor and
+the critic, in every method. "Without latency" therefore does not mean noise-free.
 
 ### Corruption types (planned)
 
@@ -48,7 +51,7 @@ configuration, where the actor and critic share one observation group.
 
 | Method | Training observations |
 |---|---|
-| **A. Clean PPO** | Uncorrupted observations |
+| **A. Baseline PPO** | Official observations: default uniform noise, no added corruption |
 | **B. Corruption-randomized PPO** | Random latency, noise, and dropout sampled from ranges defined in config files |
 | C. History-based policy *(optional extension)* | Stacked observation history or a recurrent policy |
 
@@ -62,17 +65,19 @@ Robustness is judged by velocity-tracking error, fall rate, and episode length, 
 | Environment audit and official compatibility check | Done ([`docs/ENVIRONMENT_AUDIT.md`](docs/ENVIRONMENT_AUDIT.md)) |
 | Isaac Lab 3.0.0 install and Go2 training smoke test | Done (see measurements below) |
 | RL theory notes, from MDP to PPO | Done ([`docs/THEORY_NOTES.md`](docs/THEORY_NOTES.md)) |
-| From-scratch PPO (`mini_ppo/`) on Pendulum-v1 | In progress: networks, GAE buffer, PPO update, training loop, reward normalization, 42 tests done; evaluation script and ablations next |
+| From-scratch PPO (`mini_ppo/`) on Pendulum-v1 | In progress: networks, GAE buffer, PPO update, training loop, reward normalization, 31 tests done; evaluation script and ablations next |
 | Scaled-down reproduction of Rudin et al. (2021): number of parallel robots | Done, first pass (1 training seed) |
 | Official Go2 flat baseline (3 seeds) | Trained; documentation of observations, actions, and rewards still to write |
 | Observation corruption framework | In progress: latency done (FIFO buffer, per-robot delay, reset handling, 11 tests); noise and dropout planned |
 | Latency experiment: Method A vs. Method B (3 seeds) | Done, first pass |
-| Literature survey | Planned |
-| Report | Planned |
+| Literature survey | First pass done ([`docs/PAPER_NOTES.md`](docs/PAPER_NOTES.md)) |
+| Report | Draft ([`report/REPORT.md`](report/REPORT.md)) |
+| Missing experiments and how to run them | Listed ([`docs/EXPERIMENT_GAPS.md`](docs/EXPERIMENT_GAPS.md)) |
 
 ## Preliminary results
 
-Figures in `docs/figures/` are snapshots. The scripts named under each result regenerate them into `results/figures/`.
+Figures in `docs/figures/` are snapshots. The scripts named under each result regenerate them into `results/figures/`, but they need raw logs that are not in Git yet
+(see E0 in [`docs/EXPERIMENT_GAPS.md`](docs/EXPERIMENT_GAPS.md)).
 
 ### From-scratch PPO on Pendulum-v1 (3 seeds, 300k steps)
 
@@ -114,6 +119,7 @@ Single training seed: treat as a first pass. Scripts: `scripts/run_parallelism_s
 
 A is trained without latency; B samples 0–80 ms per robot and episode. B is far more robust to latency inside its
 training range, but tracks velocity commands about 4× worse without latency and fails beyond its training range.
+A falls slightly less often at 20 ms than at 0 ms (see the figure); this is unexplained and may be an evaluation artifact.
 Whether B under-tracks because it learned a conservative gait or because 300 iterations are too few is not yet tested.
 Evaluation is not bit-exact on GPU: re-running one condition changed its fall rate by about 1 percentage point.
 Scripts: `scripts/run_latency_training.sh`, `scripts/plot_latency_training.py`; watch a policy with `scripts/play_delayed.py`.
@@ -177,14 +183,14 @@ robust-quadruped-rl/
 ├── configs/                # Method A and Method B training configs
 ├── scripts/                # Go2 training, checkpoint evaluation, 3D playback, and plot scripts
 ├── tests/                  # Unit tests for the corruption framework
-├── docs/                   # Environment audit, theory notes, troubleshooting log
-├── report/                 # Research report (planned)
+├── docs/                   # Environment audit, theory and paper notes, missing experiments, troubleshooting
+├── report/                 # Research report (draft)
 └── results/                # Raw logs and generated figures (not committed)
 ```
 
 ## Reproducibility principles
 
-- Every figure is regenerated from raw logs by a script.
+- Every figure is generated from raw logs by a script. Committing the small evaluation CSV files is still to do.
 - Experiments use fixed seeds; all seeds are reported, including failed runs.
 - Checkpoints, videos, and raw logs are excluded from Git.
 - Software versions and hardware are recorded for every experiment.
@@ -195,6 +201,10 @@ robust-quadruped-rl/
 - Simulation only. No sim-to-real deployment on a physical robot is part of this project.
 - Only flat-terrain velocity tracking is planned at this stage.
 - The corruption models are simplified approximations of real sensor behavior.
+
+## License
+
+[MIT](LICENSE)
 
 ## Acknowledgements
 
