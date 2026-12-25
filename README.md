@@ -73,6 +73,7 @@ Robustness is judged by velocity-tracking error, fall rate, and episode length, 
 | Literature survey | First pass done ([`docs/PAPER_NOTES.md`](docs/PAPER_NOTES.md)) |
 | Report | Draft ([`report/REPORT.md`](report/REPORT.md)) |
 | Missing experiments and how to run them | Listed ([`docs/EXPERIMENT_GAPS.md`](docs/EXPERIMENT_GAPS.md)) |
+| Next topic: *Schrödinger's Dog: Walking on Borrowed Time* | Proposal only, no experiments yet ([proposal](docs/PROPOSAL.md), [experiment plan](docs/EXPERIMENT_PLAN.md), [related work](docs/RELATED_WORK.md)) |
 
 ## Preliminary results
 
@@ -183,7 +184,7 @@ robust-quadruped-rl/
 ├── configs/                # Method A and Method B training configs
 ├── scripts/                # Go2 training, checkpoint evaluation, 3D playback, and plot scripts
 ├── tests/                  # Unit tests for the corruption framework
-├── docs/                   # Environment audit, theory and paper notes, missing experiments, troubleshooting
+├── docs/                   # Proposal, experiment plan, paper notes, theory notes, environment audit, troubleshooting
 ├── report/                 # Research report (draft)
 └── results/                # Raw logs and generated figures (not committed)
 ```
