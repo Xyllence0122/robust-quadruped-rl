@@ -1,0 +1,6 @@
+run_name,num_envs,num_steps,seed,exit_code,wall_s,peak_vram_mib
+rudin_8192x12_s42,8192,12,42,0,203,1215
+rudin_16384x6_s42,16384,6,42,0,210,2021
+rudin_2048x48_s42,2048,48,42,0,267,659
+rudin_512x192_s42,512,192,42,0,524,531
+rudin_4096x24_s42,4096,24,42,0,246,833
