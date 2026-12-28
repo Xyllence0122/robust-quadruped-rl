@@ -48,3 +48,12 @@ def test_existing_run_directory_is_never_overwritten(tmp_path):
     (tmp_path / "run").mkdir()
     with pytest.raises(FileExistsError):
         train(load_config(DEFAULT_CONFIG, TINY), tmp_path / "run")
+
+
+def test_evaluate_is_deterministic_and_uses_fixed_episodes(tmp_path):
+    from mini_ppo.evaluate import evaluate
+
+    ckpt = train(load_config(DEFAULT_CONFIG, TINY), tmp_path / "a")
+    first = evaluate(ckpt, episodes=2)
+    assert len(first) == 2
+    assert first == evaluate(ckpt, episodes=2)
