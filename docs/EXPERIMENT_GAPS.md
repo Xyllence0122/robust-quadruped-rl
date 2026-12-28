@@ -7,12 +7,12 @@ Time estimates scale the measured 3.4 min for 300 iterations with 4,096 robots; 
 | # | Experiment | Status (2026-12-29) |
 |---|---|---|
 | E0 | Save the raw results behind the current figures | Done |
-| E1 | Explain the lower fall rate at 20 ms | Done: not order, noise, or pushes; mechanism still open |
-| E2 | Train A, B, and C1 longer | **Interrupted**: 2 of 9 runs trained. Preview: B was under-trained |
-| E3 | History and action-history policy (Method C) | Done at 300 iterations |
+| E1 | Explain the lower fall rate at 20 ms | Done: a property of under-trained policies; gone at 1,500 iterations |
+| E2 | Train A, B, and C1 longer | Done: the latency-trained policies were under-trained; at 1,500 iterations they track like A |
+| E3 | History and action-history policy (Method C) | Done at 300 iterations; C1 also at 1,500 (E2) |
 | E4 | Parallelism sweep with 3 seeds | To run; plot script ready |
 | E5 | Truly clean baseline (no observation noise) | Done |
-| E6 | Sensor noise and dropout | To run; code ready. Needs the E2 checkpoints |
+| E6 | Sensor noise and dropout | To run; code ready |
 | E7 | Mini PPO ablations and evaluation script | Done |
 | E8 | Rough terrain | To run; config and stage written but never tested |
 
@@ -89,6 +89,7 @@ Data: `docs/data/e1_order_reversed.csv`, `docs/data/e1_order_repeated.csv`.
 - Velocity error is lower at 0 ms (0.165 vs 0.188 m/s), so the 20 ms policy is not simply tracking better.
 - **Follow-up: neither the noise nor the pushes explain it.** With pushes turned off the fall rates are 12.2% (0 ms) and 7.0% (20 ms), against 11.8% and 7.5% with pushes (stage `e1b`, `docs/data/e1_no_push.csv`). With the observation noise turned off the gap also stays (E5).
 - So most falls at 0 ms are caused by the gait itself, not by a disturbance. Why one step of delay reduces them is **still open**; the next check would be when in the episode and under which commands the robots fall.
+- **Update after E2: the anomaly belongs to the under-trained policies.** After 1,500 iterations A falls in 0.7% of episodes at 0 ms and 1.8% at 20 ms, more at 20 ms in 9 of 9 pairs of training and evaluation seed. Its mechanism at 300 iterations was not studied further.
 
 ## E2. Train A and B longer
 
@@ -110,18 +111,23 @@ uv run --no-sync python "$REPO/scripts/evaluate_checkpoints.py" --checkpoint mod
 
 **Done when.** All 6 runs are evaluated and reported, including any that fail. (Extended after E3: C1 is trained too, 9 runs in total.)
 
-**Preview, 1 training seed (2026-12-29). Not a result yet.** The queue was stopped after `baseline_s42` and `randomized_latency_s42` (18 min each).
-Data: `docs/data/e2_preview_latency_s42.csv`, `docs/data/e2_preview_directions_s42.csv`; 1 evaluation seed.
+**Result (2026-12-29): Done. The latency-trained policies were under-trained; with 1,500 iterations they track as well as A.**
+Stage `e2`, 9 runs of about 17 min each. Data: `docs/data/e2_latency_1500.csv` (3 training seeds x 3 evaluation seeds, 1,024 episodes each),
+`docs/data/e2_directions_iter1500.csv`. Figure: `docs/figures/latency_1500.png` (`scripts/plot_latency_training.py --csv results/raw/latency_1500/eval.csv --name latency_1500 --iterations 1500`).
 
-| Seed 42, 1,500 iterations | Fall 0 ms | 20 ms | 40 ms | 80 ms | 160 ms | Velocity error 0 ms | 80 ms | Forward response |
-|---|---|---|---|---|---|---|---|---|
-| A | 0.8% | 1.8% | 68.7% | 100% | 100% | 0.084 | 0.705 | 1.01 |
-| B | 0.6% | 0.3% | 0.8% | **1.5%** | 97.1% | 0.084 | **0.115** | **0.98** |
+| 1,500 iterations | Fall 0 ms | 20 ms | 40 ms | 80 ms | 160 ms | Velocity error 0 ms | 80 ms | 160 ms | Power 0 ms |
+|---|---|---|---|---|---|---|---|---|---|
+| A | 0.7 ± 0.6% | 1.8 ± 0.5% | 70.5 ± 7.6% | 100% | 100% | 0.082 | 0.704 | 0.782 | 47 ± 1 W |
+| B | 0.4 ± 0.3% | 0.2 ± 0.1% | 0.3 ± 0.2% | 1.0 ± 0.2% | 95.9 ± 1.4% | 0.086 | 0.112 | 0.529 | 60 ± 7 W |
+| C1 | 0.5 ± 0.2% | 0.2 ± 0.2% | 0.4 ± 0.1% | 1.0 ± 0.6% | 63.9 ± 12.8% | 0.086 | 0.092 | 0.339 | 48 ± 3 W |
 
-- With 5 times more training, B walks in every direction and tracks as well as A without latency. For this seed the cost of latency randomization was too little training, not a real trade-off.
-- B still fails at 160 ms, outside its training range.
-- A no longer falls more often at 0 ms than at 20 ms, so the E1 anomaly may also belong to under-trained policies.
-- If the other seeds agree, every conclusion drawn from 300-iteration policies has to be checked again at 1,500, including E3 and BT1c.
+Commanded 0.8 m/s in 8 directions, all nine policies reach 0.92-1.05 of the commanded speed in every direction.
+
+- **Inside the training range, latency randomization costs almost no tracking.** Without latency B's velocity error is 0.086 against 0.082 m/s for A; per seed the difference is +0.001, −0.001 and +0.009 m/s.
+- **It costs mechanical power.** B needs more than A without latency in every seed (60 vs 46, 67 vs 47, 53 vs 48 W). C1 does not (51, 46, 45 W).
+- **Action history helps outside the training range.** At 160 ms C1 falls less often than B in every seed (by 45, 31 and 20 percentage points) and tracks better (0.34 vs 0.53 m/s). Inside 0-80 ms both fall equally rarely; C1 tracks slightly better at 80 ms in every seed.
+- The trade-off in the 300-iteration table, the E3 verdict on C1, and the E1 anomaly all came from under-training.
+- The 1,500-iteration curves were not checked for convergence. Rewards at the end: A 32.7-33.8, B 28.9-29.9, C1 26.0-29.8; the rewards of the methods are not directly comparable, because the delay changes what the policy can achieve.
 
 ## E3. History policy (Method C)
 
@@ -165,6 +171,7 @@ To see who walks, each policy was commanded 0.8 m/s in 8 directions (no pushes, 
 - The larger inputs of C2 and C3 make learning slower, not better, within 300 iterations.
 - Fall rate alone is misleading here. It has to be reported together with the velocity actually reached.
 - C1 is trained for 1,500 iterations together with A and B in E2, to separate missing information from too little training. C2 and C3 are not.
+- **Update after E2.** With 1,500 iterations B loses almost no tracking, so there is nothing left for C1 to recover inside the training range. Action history still pays off: C1 needs less power than B and falls less often at 160 ms.
 
 ## E4. Parallelism sweep with 3 seeds
 

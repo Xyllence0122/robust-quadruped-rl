@@ -10,7 +10,9 @@ Research proposal, draft of 2026-12-25. Only the first experiment (BT1) has been
 > - **Weakened.** "Being cautious all the time is expensive" does not hold on flat ground. The low-body gait falls less and tracks better with fresh data, for about 11% more mechanical power.
 >   "Always walk low" has to be added to the BT3 baselines, and the case for *switching* gaits has to come from settings where a low body is costly (rough terrain, obstacles, payload).
 > - **Both points above are provisional.** They come from policies trained for 300 iterations. With 1,500 iterations (1 seed so far) A lasts longer and uses about half the power, which shrinks the low-body advantage and makes its cost larger. BT1c is to be repeated.
-> - **To be rewritten.** In the table under "Motivation", Method B is not a cautious walker. It mostly stands still when commanded forward because it is under-trained: with 1,500 iterations (1 seed) it tracks as well as A and falls in 1.5% of episodes at 80 ms (E2, E3). The motivation "robustness costs tracking" does not survive this.
+> - **To be rewritten.** The table under "Motivation" comes from under-trained policies. With 1,500 iterations (3 seeds, E2) B tracks almost as well as A (0.086 vs 0.082 m/s) and falls in 1% of episodes at 80 ms.
+>   "Robustness costs tracking" does not survive this. What survives: B needs 27% more mechanical power than A without latency, and B still falls in 96% of episodes at 160 ms, outside its training range.
+>   Action history (C1) removes the power cost and lowers the falls at 160 ms to 64%, but does not solve it either.
 
 ## Summary
 

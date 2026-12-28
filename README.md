@@ -71,10 +71,10 @@ Robustness is judged by velocity-tracking error, fall rate, and episode length, 
 | Scaled-down reproduction of Rudin et al. (2021): number of parallel robots | Done, first pass (1 training seed) |
 | Official Go2 flat baseline (3 seeds) | Trained; documentation of observations, actions, and rewards still to write |
 | Observation corruption framework | Latency, noise, dropout, freeze, and history implemented and unit-tested; noise and dropout sweeps not run yet (E6) |
-| Latency experiment: Methods A, B, C (3 seeds, 300 iterations) | Done; all latency-trained policies are under-trained. 1,500-iteration runs: 2 of 9 done (E2) |
+| Latency experiment: Methods A, B, C (3 seeds) | Done at 300 and 1,500 iterations; at 300 the latency-trained policies were under-trained (E2) |
 | Literature survey | First pass done ([`docs/PAPER_NOTES.md`](docs/PAPER_NOTES.md)) |
 | Report | Draft ([`report/REPORT.md`](report/REPORT.md)) |
-| Missing experiments | E0, E1, E3, E5, E7 done; E2 started; E4, E6, E8 to run ([`docs/EXPERIMENT_GAPS.md`](docs/EXPERIMENT_GAPS.md)) |
+| Missing experiments | E0, E1, E2, E3, E5, E7 done; E4, E6, E8 to run ([`docs/EXPERIMENT_GAPS.md`](docs/EXPERIMENT_GAPS.md)) |
 | Next topic: *Schrödinger's Dog: Walking on Borrowed Time* | First experiment (BT1) done at 300 iterations: the way of walking changes how long the robot lasts without sensor data; to be repeated with longer training ([proposal](docs/PROPOSAL.md), [experiment plan](docs/EXPERIMENT_PLAN.md), [related work](docs/RELATED_WORK.md)) |
 
 ## Preliminary results
@@ -111,28 +111,30 @@ Single training seed: treat as a first pass. Scripts: `scripts/run_parallelism_s
 
 ![Parallelism sweep on Go2 flat terrain](docs/figures/parallelism_sweep.png)
 
-### Observation latency, Method A vs. Method B (3 training seeds, 1,024 evaluation episodes each)
+### Observation latency: Methods A, B, and C1 (3 training seeds, 3,072 evaluation episodes each)
 
-| Latency at evaluation | A: fall rate | B: fall rate | A: velocity error | B: velocity error |
-|---|---|---|---|---|
-| 0 ms | 12.1 ± 3.6% | 23.2 ± 9.9% | **0.165** | 0.641 |
-| 40 ms | 69.2 ± 2.4% | **22.8 ± 12.0%** | 0.401 | 0.606 |
-| 80 ms | 99.9% | **31.2 ± 13.4%** | 0.695 | 0.603 |
-| 160 ms (unseen by B) | 100% | 87.4 ± 4.9% | 0.802 | 0.649 |
+| Latency at evaluation | A: fall rate | B: fall rate | C1: fall rate | A: velocity error | B: velocity error | C1: velocity error |
+|---|---|---|---|---|---|---|
+| 0 ms | 0.7 ± 0.6% | 0.4 ± 0.3% | 0.5 ± 0.2% | 0.082 | 0.086 | 0.086 |
+| 40 ms | 70.5 ± 7.6% | **0.3 ± 0.2%** | **0.4 ± 0.1%** | 0.358 | 0.090 | 0.085 |
+| 80 ms | 100% | **1.0 ± 0.2%** | **1.0 ± 0.6%** | 0.704 | 0.112 | 0.092 |
+| 160 ms (unseen in training) | 100% | 95.9 ± 1.4% | **63.9 ± 12.8%** | 0.782 | 0.529 | 0.339 |
 
-A is trained without latency; B samples 0–80 ms per robot and episode.
+1,500 PPO iterations. A is trained without latency; B samples 0-80 ms per robot and episode; C1 is B with the last 8 actions added to its input.
 
-**B's low fall rate must not be read as robustness.** A robot that never moves scores a velocity error of about 0.75 m/s under these commands.
-Commanded in 8 directions, B reaches 58-113% of the commanded speed when walking backward but only 1-2% when walking forward: it mostly stands still (E3).
+- Inside its training range B almost never falls and tracks almost as well as A. The price is mechanical power without latency: 60 W against 47 W, higher in every seed.
+- Outside the range, at 160 ms, both fail, but C1 falls in 64% of episodes instead of 96%, and needs no extra power.
+- All nine policies walk in all 8 directions at 92-105% of the commanded speed.
 
-**B was under-trained.** A preview with 1,500 iterations (1 training seed, E2 in progress) walks in every direction, tracks as well as A without latency (0.084 m/s),
-and falls in 1.5% of episodes at 80 ms, where A falls in 100%. It still fails at 160 ms. The table above will be replaced when all seeds are done.
+![Methods A, B and C1 under observation latency after 1,500 iterations](docs/figures/latency_1500.png)
 
-A falls less often at 20 ms than at 0 ms. This is not caused by evaluation order, observation noise, or pushes (E1, E5); the cause is still open.
+**After the official 300 iterations the picture was different, and misleading.** B fell less than A under delay but barely walked: its velocity error was 0.64 m/s at every latency,
+close to the 0.75 m/s of a robot that never moves, and commanded forward it reached 1-2% of the speed (E3). Trained 5 times longer, the same setup gives the table above:
+it was under-training, not a trade-off. A also fell less often at 20 ms than at 0 ms at 300 iterations (E1); at 1,500 this is gone.
 Evaluation is not bit-exact on GPU: re-running one condition changed its fall rate by about 1 percentage point.
 Scripts: `scripts/run_latency_training.sh`, `scripts/plot_latency_training.py`; watch a policy with `scripts/play_delayed.py`.
 
-![Method A vs. Method B under observation latency](docs/figures/latency_training.png)
+![Method A vs. Method B under observation latency after 300 iterations](docs/figures/latency_training.png)
 
 The same collapse at 40 ms appears for policies trained without latency regardless of the number of parallel robots
 (1 training seed each, `scripts/plot_latency.py`):

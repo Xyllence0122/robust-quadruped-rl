@@ -38,7 +38,9 @@ Each file is produced by a stage of `scripts/run_missing_experiments.sh`; the pr
 | `bt1_freeze_gait.csv.gz`, `bt1_freeze_gait_summary.csv`, `bt1_freeze_gait_decision.csv` | BT1c | `bt1c`, then `scripts/analyze_freeze.py` with the Method A rows of `bt1_freeze_ab` added |
 | `bt1_gait_cost_latency.csv` | BT1c, gait variants at 0-40 ms | `evaluate_checkpoints.py --delay_steps 0 1 2 --seeds 1000` |
 | `bt1_gait_cost_power.csv` | BT1c, power and torque | `evaluate_checkpoints.py --delay_steps 0 --seeds 1000 1001 1002` |
-| `e2_preview_latency_s42.csv`, `e2_preview_directions_s42.csv`, `e2_preview_freeze_s42_summary.csv` | E2 preview: A and B at 1,500 iterations, **seed 42 only** | `evaluate_checkpoints.py`, `evaluate_directions.py`, `evaluate_freeze.py` with `--checkpoint model_1499.pt` |
+| `e2_latency_1500.csv` | E2, A, B and C1 at 1,500 iterations, 0-160 ms | `e2` |
+| `e2_directions_iter1500.csv` | E2, velocity reached in 8 directions | `e2` |
+| `e2_preview_freeze_s42_summary.csv` | Freeze test of A and B at 1,500 iterations, **seed 42 only** (to be replaced by `bt1_1500`) | `evaluate_freeze.py --checkpoint model_1499.pt --frozen none all` |
 
 Note: in `bt1_freeze_ab.csv.gz`, falls later than 5 s after the freeze are still marked as events, because the rollout ran on until the last robot's horizon.
 `analyze_freeze.py` censors them at 5 s. Use the script or the summary, not the raw `event` column.

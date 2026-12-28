@@ -106,6 +106,9 @@ for stage in "$@"; do
         py "$REPO/scripts/evaluate_checkpoints.py" --checkpoint model_1499.pt --delay_steps 0 1 2 4 8 \
             --seeds 1000 1001 1002 --out "$RAW/latency_1500/eval.csv" "$REPO"/logs/latency_1500/*_s4? \
             > "$RAW/latency_1500/eval.log" 2>&1
+        mkdir -p "$RAW/directions"
+        py "$REPO/scripts/evaluate_directions.py" --checkpoint model_1499.pt --out "$RAW/directions/iter1500.csv" \
+            "$REPO"/logs/latency_1500/*_s4? > "$RAW/directions/iter1500.log" 2>&1
         ;;
     e4)
         for s in 43 44; do "$REPO/scripts/run_parallelism_sweep.sh" $s 4096 2048 512 8192 16384; done

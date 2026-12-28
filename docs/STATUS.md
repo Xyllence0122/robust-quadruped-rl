@@ -1,6 +1,7 @@
 # Status and Handoff
 
-Last session: 2026-12-28 to 2026-12-29. Branch: `docs/lab-application` (not merged into `main`). The GPU queue was stopped on purpose; nothing is running.
+Sessions: 2026-12-28 to 2026-12-29. Branch: `docs/lab-application` (not merged into `main`).
+Current queue: started 2026-12-29 04:37 with `e2 bt1c_1500 bt1_1500 e6 e4 e8`, log `results/raw/queue3.log`. Each stage is committed when it ends.
 
 ## Resume here
 
@@ -9,22 +10,23 @@ On the Ubuntu machine, in the main clone:
 ```bash
 cd ~/RL/robust-quadruped-rl
 git switch docs/lab-application && git pull
-nohup scripts/run_missing_experiments.sh e2 bt1c_1500 bt1_1500 e6 e4 e8 > results/raw/queue3.log 2>&1 &
-tail -f results/raw/queue3.log
+nohup scripts/run_missing_experiments.sh bt1c_1500 bt1_1500 e6 e4 e8 > results/raw/queue4.log 2>&1 &   # drop the stages already done
+tail -f results/raw/queue4.log
 ```
 
-- Runs that already finished are skipped (`baseline_s42` and `randomized_latency_s42` at 1,500 iterations). A half-finished run is deleted and started again.
+- Training runs that already finished are skipped, for example all 9 runs of `e2`. A half-finished run is deleted and started again.
 - Jobs run one after another. The machine must stay on and must not suspend.
-- If time is short, run only `e2 bt1c_1500`. These two decide the conclusions.
+- If time is short, run only `bt1c_1500`. It decides whether BT1 holds.
+- A finished stage is not skipped as a whole: its training runs are skipped, its evaluation runs again.
 
 | Stage | What | Rough time |
 |---|---|---|
-| `e2` | 7 remaining runs of A, B, C1 at 1,500 iterations, then evaluation | 3 h |
+| `e2` | Done 2026-12-29 06:57 | 2.3 h |
 | `bt1c_1500` | 3 gaits x 3 seeds at 1,500 iterations, freeze test, power | 3.5 h |
 | `bt1_1500` | Freeze test of A, B, C1 at 1,500 iterations | 15 min |
 | `e6` | Noise and dropout sweeps, 300 and 1,500 iterations | 1 h |
 | `e4` | Parallelism sweep, seeds 43 and 44 | 1 h |
-| `e8` | Rough terrain, seed 42 only | Unknown. **Never tested**, not even a smoke test |
+| `e8` | Rough terrain, seed 42 only | 3.8 h (smoke test: 4.5 s per iteration, 3 GB of GPU memory) |
 
 After each stage: copy the CSV files to `docs/data/`, write the result into `EXPERIMENT_GAPS.md` or `EXPERIMENT_PLAN.md`, and commit.
 
@@ -33,8 +35,8 @@ After each stage: copy the CSV files to `docs/data/`, write the result into `EXP
 | Experiment | Status | Main finding |
 |---|---|---|
 | E0 raw data | Done | Every figure can be checked from `docs/data/` |
-| E1 fewer falls at 20 ms than at 0 ms | Done, cause open | Not evaluation order, noise, or pushes. Does not appear in the one policy trained for 1,500 iterations |
-| E2 longer training | 2 of 9 runs | Preview (seed 42): B was under-trained. At 1,500 iterations it tracks like A and falls in 1.5% of episodes at 80 ms |
+| E1 fewer falls at 20 ms than at 0 ms | Done | Not evaluation order, noise, or pushes. Gone at 1,500 iterations (3 seeds) |
+| E2 longer training | Done | B was under-trained. At 1,500 iterations it tracks almost like A, falls in 1% of episodes at 80 ms, and needs 27% more power. C1 needs no extra power and falls less at 160 ms |
 | E3 history | Done at 300 iterations | Action history helps in part; C2 and C3 stand still |
 | E4 parallelism, 3 seeds | To run | |
 | E5 noise-free baseline | Done | The official noise protects against latency: 70% against 93% falls at 40 ms |
@@ -61,7 +63,7 @@ After each stage: copy the CSV files to `docs/data/`, write the result into `EXP
 
 ## Open questions for the next session
 
-1. Do seeds 43 and 44 confirm that B matches A at 1,500 iterations? If so, rewrite the abstract and Section 4 of the report around that.
+1. Answered (E2): seeds 43 and 44 confirm that B matches A at 1,500 iterations. The report is rewritten around it.
 2. Does the low-body gait still last at least 1.5 times longer than the worst gait when all gaits are converged, and what does it really cost?
 3. If always walking low stays nearly free on flat ground, where does switching gaits pay off? Rough terrain (E8) is the first candidate.
 4. Judge the proposal (is it reasonable, is it enough for a paper) only after 1 and 2.
