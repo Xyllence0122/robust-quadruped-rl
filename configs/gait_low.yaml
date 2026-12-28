@@ -1,0 +1,7 @@
+# BT1c gait variant: Method A trained to walk with a lower body (base height target 0.28 m instead of 0.40 m).
+task: Isaac-Velocity-Flat-UnitreeGo2
+num_envs: 4096
+max_iterations: 300
+delay_steps: [0, 0]
+env_overrides:
+  rewards.base_height_l2.params.target_height: 0.28

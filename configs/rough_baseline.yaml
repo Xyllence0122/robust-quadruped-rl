@@ -1,0 +1,5 @@
+# E8, Method A on rough terrain (official Go2 rough task, no latency). The height scan counts as a sensor and is delayed too.
+task: Isaac-Velocity-Rough-UnitreeGo2
+num_envs: 4096
+max_iterations: 1500
+delay_steps: [0, 0]

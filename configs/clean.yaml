@@ -1,0 +1,6 @@
+# Truly clean baseline (E5): Method A with the official observation noise turned off.
+task: Isaac-Velocity-Flat-UnitreeGo2
+num_envs: 4096
+max_iterations: 300
+delay_steps: [0, 0]
+obs_noise: false

@@ -12,7 +12,6 @@ from pathlib import Path
 
 import gymnasium as gym
 import torch
-import yaml
 
 import isaaclab_tasks  # noqa: F401
 from isaaclab.app import add_launcher_args, launch_simulation
@@ -22,6 +21,7 @@ from isaaclab_tasks.utils import resolve_task_config
 
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO))
+from robust_quadruped_rl import config as experiment  # noqa: E402
 from robust_quadruped_rl.environments.delayed_env import DelayedObsEnv  # noqa: E402
 
 
@@ -34,12 +34,13 @@ def main():
     add_launcher_args(parser)
     args = parser.parse_args()
     set_hydra_args([])
-    config = yaml.safe_load(args.config.read_text())
+    config = experiment.load(args.config)
     torch.backends.cuda.matmul.allow_tf32 = True
     torch.backends.cudnn.allow_tf32 = True
 
     env_cfg, agent_cfg = resolve_task_config(config["task"], "rsl_rl_cfg_entry_point")
     env_cfg.scene.num_envs = config["num_envs"]
+    experiment.apply_env_overrides(env_cfg, config)
     env_cfg.seed = agent_cfg.seed = args.seed
     agent_cfg.max_iterations = args.max_iterations or config["max_iterations"]
     agent_cfg.obs_groups = {"actor": ["policy"], "critic": ["critic"]}
@@ -49,7 +50,13 @@ def main():
     shutil.copy(args.config, log_dir / "config.yaml")
     with launch_simulation(env_cfg, args):
         agent_cfg = handle_deprecated_rsl_rl_cfg(agent_cfg, check_rsl_rl_version())
-        env = DelayedObsEnv(gym.make(config["task"], cfg=env_cfg), config["delay_steps"], agent_cfg.clip_actions)
+        env = DelayedObsEnv(
+            gym.make(config["task"], cfg=env_cfg),
+            config["delay_steps"],
+            agent_cfg.clip_actions,
+            action_history=config["action_history"],
+            obs_history=config["obs_history"],
+        )
         runner = create_rsl_rl_runner(env, agent_cfg, log_dir=str(log_dir))
         start = time.time()
         runner.learn(agent_cfg.max_iterations, init_at_random_ep_len=True)

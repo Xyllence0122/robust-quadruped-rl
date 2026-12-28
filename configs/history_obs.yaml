@@ -1,0 +1,6 @@
+# Method C2: Method B plus the last 8 delayed sensor readings (E3).
+task: Isaac-Velocity-Flat-UnitreeGo2
+num_envs: 4096
+max_iterations: 300
+delay_steps: [0, 4]
+obs_history: 8

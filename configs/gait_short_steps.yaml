@@ -1,0 +1,8 @@
+# BT1c gait variant: Method A rewarded for short swing phases (air-time threshold 0.2 s, weight 1.0).
+task: Isaac-Velocity-Flat-UnitreeGo2
+num_envs: 4096
+max_iterations: 300
+delay_steps: [0, 0]
+env_overrides:
+  rewards.feet_air_time.params.threshold: 0.2
+  rewards.feet_air_time.weight: 1.0
