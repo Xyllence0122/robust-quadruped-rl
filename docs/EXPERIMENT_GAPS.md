@@ -82,7 +82,8 @@ Data: `docs/data/e1_order_reversed.csv`, `docs/data/e1_order_repeated.csv`.
 - Reversing the order changes each number by at most 2.5 percentage points, and the gap keeps its sign in 9 of 9 (policy, eval seed) pairs.
 - Repeating one condition changes the fall rate by about 1 percentage point (GPU simulation is not bit-exact), much less than the gap.
 - Velocity error is lower at 0 ms (0.165 vs 0.188 m/s), so the 20 ms policy is not simply tracking better.
-- The cause is followed up in E5 (is it the official observation noise?) and with pushes turned off (BT1 "none" condition).
+- **Follow-up: neither the noise nor the pushes explain it.** With pushes turned off the fall rates are 12.2% (0 ms) and 7.0% (20 ms), against 11.8% and 7.5% with pushes (stage `e1b`, `docs/data/e1_no_push.csv`). With the observation noise turned off the gap also stays (E5).
+- So most falls at 0 ms are caused by the gait itself, not by a disturbance. Why one step of delay reduces them is **still open**; the next check would be when in the episode and under which commands the robots fall.
 
 ## E2. Train A and B longer
 
