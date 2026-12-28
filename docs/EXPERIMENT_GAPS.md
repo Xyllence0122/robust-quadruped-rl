@@ -1,6 +1,7 @@
 # Missing Experiments
 
-What is missing, why it matters, and how to run it on the Ubuntu machine. **None of these have been run yet.**
+What is missing, why it matters, and how to run it on the Ubuntu machine. Results are added under each experiment as it finishes;
+`scripts/run_missing_experiments.sh STAGE` runs each stage.
 Time estimates scale the measured 3.4 min for 300 iterations with 4,096 robots; they exclude start-up and evaluation.
 
 | # | Experiment | Priority | Code ready? | Training time |
@@ -68,6 +69,20 @@ uv run --no-sync python "$REPO/scripts/evaluate_checkpoints.py" --delay_steps 0 
 - The gap disappears with more seeds: it was noise.
 
 **Done when.** One of these three is supported by data. Do this before E2, because every later result uses the same script.
+
+**Result (2026-12-28): Done. Not an evaluation bug and not noise; it is a property of these policies.**
+Data: `docs/data/e1_order_reversed.csv`, `docs/data/e1_order_repeated.csv`.
+
+| Check | 0 ms fall rate | 20 ms fall rate |
+|---|---|---|
+| Original order (0 ms first), eval seed 1000, mean of 3 policies | 12.1% | 7.4% |
+| Reversed order (160 ms first), eval seeds 1000-1002, mean of 9 | 11.8 ± 3.2% | 7.5 ± 2.5% |
+| Same condition repeated 3 times, eval seed 1000 | 11.7% | 7.3% |
+
+- Reversing the order changes each number by at most 2.5 percentage points, and the gap keeps its sign in 9 of 9 (policy, eval seed) pairs.
+- Repeating one condition changes the fall rate by about 1 percentage point (GPU simulation is not bit-exact), much less than the gap.
+- Velocity error is lower at 0 ms (0.165 vs 0.188 m/s), so the 20 ms policy is not simply tracking better.
+- The cause is followed up in E5 (is it the official observation noise?) and with pushes turned off (BT1 "none" condition).
 
 ## E2. Train A and B longer
 
