@@ -38,7 +38,7 @@ def evaluate(env: DelayedObsEnv, policy, seed: int, delay_steps: int, corruption
     obs = env.restart((delay_steps, delay_steps), seed, corruption)
     alive = torch.ones(env.num_envs, dtype=torch.bool, device=base.device)
     fell = torch.zeros_like(alive)
-    ret, length, err_xy, err_yaw = (torch.zeros(env.num_envs, device=base.device) for _ in range(4))
+    ret, length, err_xy, err_yaw, power, torque_sq = (torch.zeros(env.num_envs, device=base.device) for _ in range(6))
     robot = base.scene["robot"]
 
     for _ in range(base.max_episode_length + 1):
@@ -46,6 +46,9 @@ def evaluate(env: DelayedObsEnv, policy, seed: int, delay_steps: int, corruption
         command = base.command_manager.get_command("base_velocity")
         err_xy += alive * (command[:, :2] - robot.data.root_lin_vel_b.torch[:, :2]).norm(dim=-1)
         err_yaw += alive * (command[:, 2] - robot.data.root_ang_vel_b.torch[:, 2]).abs()
+        tau = robot.data.applied_torque.torch
+        power += alive * (tau * robot.data.joint_vel.torch).abs().sum(-1)
+        torque_sq += alive * tau.square().sum(-1)
         obs, reward, dones, _ = env.step(policy(obs))
         ret += alive * reward
         length += alive
@@ -63,6 +66,8 @@ def evaluate(env: DelayedObsEnv, policy, seed: int, delay_steps: int, corruption
         "episode_length": length.mean().item(),
         "vel_error_xy": (err_xy / length).mean().item(),
         "vel_error_yaw": (err_yaw / length).mean().item(),
+        "mech_power_w": (power / length).mean().item(),  # mean sum over joints of |torque * joint velocity|
+        "torque_sq": (torque_sq / length).mean().item(),  # mean sum over joints of torque^2 (Nm^2)
     }
 
 

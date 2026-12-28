@@ -97,8 +97,23 @@ too close to each other to keep their order. This difference was noticed after s
 **Caveats.**
 - The low-body gait changes several things at once (height, stance width, step rate). Which one matters is not yet known.
 - At 0.5 m/s the low-body gait walks slower (0.42 m/s instead of 0.51 m/s); only the 1.0 m/s row is well matched in speed.
-- What the low-body gait costs with fresh data (tracking error, energy, torque) is not measured yet. If it is free, the simple answer is "always walk low", and a Borrowed Time estimate adds nothing.
+- The cost of the low-body gait with fresh data is small on flat ground; see the next table. Foot clearance on rough terrain and motor heating are not measured.
 - Simulation only, flat ground, 300 training iterations, frozen readings rather than realistic dropouts.
+
+**What does the low-body gait cost?** Normal evaluation (random commands, pushes, official noise), 3 training seeds.
+The 0 ms columns use 3 evaluation seeds (`docs/data/bt1_gait_cost_power.csv`); the 40 ms column uses 1 (`docs/data/bt1_gait_cost_latency.csv`).
+
+| Gait | Fall 0 ms | Velocity error 0 ms | Mechanical power | Sum of squared torques | Fall 40 ms |
+|---|---|---|---|---|---|
+| A | 11.8 ± 4.5% | 0.164 m/s | 84.2 ± 3.8 W | 295 ± 11 Nm^2 | 69.9% |
+| Low body | **2.3 ± 0.8%** | **0.109 m/s** | 93.5 ± 1.7 W | 331 ± 8 Nm^2 | **9.0%** |
+| Long steps | 5.4 ± 1.4% | 0.135 m/s | 78.2 ± 4.8 W | 269 ± 16 Nm^2 | 56.4% |
+| Short steps | 10.2 ± 4.6% | 0.164 m/s | 82.7 ± 5.0 W | 286 ± 7 Nm^2 | 66.7% |
+
+The low-body gait needs about 11% more mechanical power and 12% more squared torque than A, and is better on every other measure, including latency it was never trained on.
+
+**Consequence for the proposal.** Always walking low is a strong and very simple baseline that the proposal does not list. BT3 has to beat it.
+On flat ground the room for an adaptive method is at most the 11% power. The case for switching gaits has to come from settings where a low body is costly, such as rough terrain, obstacles or payload.
 
 ## BT2. Can the remaining time be predicted?
 
