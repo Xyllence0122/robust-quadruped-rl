@@ -66,13 +66,14 @@ Mean survival time in the 5 s after the freeze (RMST, mean ± std over training 
 | 1.0 m/s | 4.99 s | 2.27 ± 0.04 s | 2.60 ± 0.11 s | 1.75 ± 0.29 s | 0.99 m/s |
 
 **Findings.**
-1. **Method B does not walk.** With a forward command of 0.5 or 1.0 m/s, B moves at 0.02 and 0.01 m/s, with 1-3 foot touchdowns per second instead of A's 17-20.
-   B's long survival under freezes and its flat 0.6 m/s velocity error in the latency study both come from standing still.
-   The A-versus-B comparison is therefore not a comparison of ways of walking, and the latency study's conclusion about B has to be rewritten (see E2 and E3).
+1. **Method B does not walk forward.** With a forward command of 0.5 or 1.0 m/s, B moves at 0.02 and 0.01 m/s, with 1-3 foot touchdowns per second instead of A's 17-20.
+   Its long survival in this experiment therefore comes from standing still, and comparing A with B is not a comparison of ways of walking.
+   *Correction (same day):* an earlier version of this note said that B does not walk at all. That was wrong. BT1 only commands forward motion;
+   `scripts/evaluate_directions.py` shows that B does walk backward (see E3 in `EXPERIMENT_GAPS.md`).
 2. **With all readings frozen, a walking A policy falls within about 1.2 s (median)** and 87-95% fall within 5 s. This is the time scale a Borrowed Time estimate would have to predict.
 3. **Which sensor matters depends on the motion.** Standing still, freezing the joints costs almost nothing (3% falls), while freezing the IMU makes 67% fall. When walking, losing either one is about equally bad.
 4. **Slower is not uniformly safer.** With everything frozen, A lasts longest when standing (2.5 s), but lasts longer at 1.0 m/s (1.75 s) than at 0.5 m/s (1.42 s).
-5. The formal BT1 decision needs BT1c (different gaits at the same speed). Comparing A and B does not count, because B does not walk.
+5. The formal BT1 decision needs BT1c (different gaits at the same speed). Comparing A and B does not count, because B stands still under these commands.
 
 ### Result of BT1c (2026-12-28): the topic holds, with caveats
 

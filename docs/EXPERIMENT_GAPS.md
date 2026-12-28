@@ -120,6 +120,33 @@ uv run --no-sync python "$REPO/scripts/evaluate_checkpoints.py" --checkpoint mod
 **Done when.** Each variant has 3 seeds on the same latency grid, with the same number of training iterations.
 **Hypothesis.** C1 recovers most of the tracking lost by B. If it does not, missing action history is not the main cause.
 
+**Result at 300 iterations (2026-12-28): Done, but every latency-trained policy is under-trained.** Stages `e3` and `e3eval`; configs `history_actions` (C1), `history_obs` (C2), `history_both` (C3).
+Data: `docs/data/e3_history_eval.csv` (3 training seeds x 3 evaluation seeds), `docs/data/e3_directions_iter300.csv`.
+
+| Method | Fall 0 ms | Fall 40 ms | Fall 80 ms | Fall 160 ms | Velocity error 0 ms | Velocity error 80 ms |
+|---|---|---|---|---|---|---|
+| A | 12.3 ± 3.6% | 69.1 ± 3.2% | 99.9% | 100% | 0.166 | 0.694 |
+| B | 23.9 ± 10.1% | 23.2 ± 13.4% | 30.8 ± 12.9% | 86.3 ± 4.0% | 0.637 | 0.599 |
+| C1: + 8 actions | 17.9 ± 3.5% | 19.6 ± 7.8% | 25.0 ± 5.4% | 78.5 ± 5.3% | 0.436 | 0.445 |
+| C2: + 8 delayed readings | 3.6 ± 2.9% | 4.1 ± 2.2% | 7.3 ± 3.1% | 67.0 ± 12.3% | 0.747 | 0.750 |
+| C3: both | 2.4 ± 1.4% | 2.4 ± 2.1% | 4.5 ± 4.6% | 51.8 ± 20.1% | 0.747 | 0.751 |
+
+**A robot that never moves scores a velocity error of about 0.75 m/s** under these commands. The low fall rates of C2 and C3 are not robustness: they stand still.
+To see who walks, each policy was commanded 0.8 m/s in 8 directions (no pushes, no latency). Velocity reached divided by velocity commanded, range over the 3 seeds:
+
+| Method | Forward | Left / right | Backward |
+|---|---|---|---|
+| A | 0.97-1.11 | 0.98-1.10 | 0.97-1.02 |
+| B | 0.01-0.02 | 0.00-0.26 | 0.58-1.13 |
+| C1 | 0.00-0.01 | 0.44-0.96 | 1.06-1.14 |
+| C2, C3 | 0.00 | 0.00 | 0.00 |
+
+- After 300 iterations B walks only backward, and C1 backward and sideways. None of the latency-trained policies walks forward.
+- C1 beats B in velocity error in every pair of seeds, but recovers only about 43% of the tracking lost by B at 0 ms, so the hypothesis ("most") is not supported at this budget.
+- The larger inputs of C2 and C3 make learning slower, not better, within 300 iterations.
+- Fall rate alone is misleading here. It has to be reported together with the velocity actually reached.
+- C1 is trained for 1,500 iterations together with A and B in E2, to separate missing information from too little training. C2 and C3 are not.
+
 ## E4. Parallelism sweep with 3 seeds
 
 ```bash
