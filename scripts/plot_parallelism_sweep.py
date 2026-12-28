@@ -21,18 +21,24 @@ COLORS = {512: "#84b9f3", 2048: "#519ced", 4096: "#257de0", 8192: "#1757ac", 163
 INK, MUTED, GRID = "#191919", "#666666", "#e7e7e7"
 
 
-def load(log_root: Path) -> tuple[pd.DataFrame, dict[int, list]]:
-    evals = pd.read_csv(RAW / "eval.csv").drop_duplicates("run")
-    rows, curves = [], {}
+def load(log_root: Path) -> tuple[pd.DataFrame, pd.DataFrame, dict[int, list]]:
+    """Per-run results, their mean and standard deviation over training seeds, and the seed-averaged curves."""
+    evals = pd.concat(pd.read_csv(f) for f in sorted(RAW.glob("eval*.csv"))).drop_duplicates("run")
+    rows, runs = [], {}
     for _, row in evals.iterrows():
-        name = re.search(r"rudin_(\d+)x(\d+)_s\d+$", row["run"])
-        n, steps = int(name[1]), int(name[2])
+        name = re.search(r"rudin_(\d+)x(\d+)_s(\d+)$", row["run"])
+        n, steps, seed = int(name[1]), int(name[2]), int(name[3])
         train_s = float(re.search(r"Training time: ([\d.]+)", (RAW / f"{name[0]}.log").read_text())[1])
-        rows.append({**row, "num_envs": n, "num_steps": steps, "train_min": train_s / 60})
+        rows.append({**row, "num_envs": n, "num_steps": steps, "seed": seed, "train_min": train_s / 60})
         events = EventAccumulator(str(next((log_root / row["run"]).glob("events*"))))
         events.Reload()
-        curves[n] = [(s.step, s.value) for s in events.Scalars("Train/mean_reward")]
-    return pd.DataFrame(rows).sort_values("num_envs"), curves
+        runs.setdefault(n, []).append(pd.Series({s.step: s.value for s in events.Scalars("Train/mean_reward")}))
+    per_run = pd.DataFrame(rows).sort_values(["num_envs", "seed"])
+    per_run["fall_pct"] = per_run["fall_rate"] * 100
+    stats = per_run.groupby(["num_envs", "num_steps"])[["vel_error_xy", "fall_pct", "train_min", "return_mean"]]
+    summary = stats.mean().join(stats.std(), rsuffix="_std").join(per_run.groupby("num_envs")["seed"].count(), on="num_envs")
+    curves = {n: pd.concat(series, axis=1).mean(axis=1).dropna() for n, series in runs.items()}
+    return per_run, summary.reset_index().rename(columns={"seed": "seeds"}), curves
 
 
 def main():
@@ -40,7 +46,8 @@ def main():
     parser.add_argument("--log_root", type=Path, default=Path.home() / "IsaacLab/logs/rsl_rl/unitree_go2_flat")
     parser.add_argument("--out", type=Path, default=REPO / "results/figures/parallelism_sweep.png")
     args = parser.parse_args()
-    df, curves = load(args.log_root)
+    per_run, df, curves = load(args.log_root)
+    per_run.to_csv(REPO / "results/processed/parallelism_sweep_runs.csv", index=False)
     df.to_csv(REPO / "results/processed/parallelism_sweep.csv", index=False)
 
     plt.rcParams.update({"font.size": 10, "text.color": INK, "axes.titlesize": 11, "axes.titleweight": "bold",
@@ -51,19 +58,20 @@ def main():
 
     ax = axes[0, 0]
     for n, s in zip(df["num_envs"], df["num_steps"]):
-        ax.plot(*zip(*curves[n]), color=COLORS[n], lw=2, label=f"{n} robots × {s} steps")
+        ax.plot(curves[n].index, curves[n].values, color=COLORS[n], lw=2, label=f"{n} robots × {s} steps")
     ax.set(title="Training reward", xlabel="PPO update", ylabel="Mean episode reward")
     ax.legend(frameon=False, fontsize=9, loc="lower right")
 
     bars = [
-        (axes[0, 1], df["vel_error_xy"], "Velocity error after training (lower is better)", "m/s", "{:.2f}"),
-        (axes[1, 0], df["fall_rate"] * 100, "Fall rate after training (lower is better)", "% of episodes", "{:.1f}%"),
-        (axes[1, 1], df["train_min"], "Training time (lower is better)", "minutes", "{:.1f}"),
+        (axes[0, 1], "vel_error_xy", "Velocity error after training (lower is better)", "m/s", "{:.2f}"),
+        (axes[1, 0], "fall_pct", "Fall rate after training (lower is better)", "% of episodes", "{:.1f}%"),
+        (axes[1, 1], "train_min", "Training time (lower is better)", "minutes", "{:.1f}"),
     ]
-    for ax, values, title, ylabel, fmt in bars:
-        drawn = ax.bar(labels, values, width=0.6, color=colors)
+    for ax, key, title, ylabel, fmt in bars:
+        values, err = df[key], df[f"{key}_std"].fillna(0)
+        drawn = ax.bar(labels, values, width=0.6, color=colors, yerr=err, ecolor=MUTED, capsize=3)
         ax.bar_label(drawn, [fmt.format(v) for v in values], padding=3, color=INK)
-        ax.set(title=title, ylabel=ylabel, xlabel="Parallel robots × steps per update", ylim=(0, values.max() * 1.15))
+        ax.set(title=title, ylabel=ylabel, xlabel="Parallel robots × steps per update", ylim=(0, (values + err).max() * 1.15))
 
     for ax in axes.flat:
         ax.grid(axis="y", color=GRID, lw=0.8)
@@ -75,11 +83,11 @@ def main():
         ax.title.set_ha("left")
     fig.suptitle("Same data per update (98,304 samples), different number of robots", x=0.01, ha="left", fontsize=14,
                  fontweight="bold")
-    fig.text(0.01, 0.005, "Unitree Go2, flat terrain, 300 PPO updates, 1 training seed. "
-             "Velocity error and fall rate: 1,024 evaluation episodes per policy.", color=MUTED, fontsize=9)
+    fig.text(0.01, 0.005, f"Unitree Go2, flat terrain, 300 PPO updates, {df['seeds'].min()}-{df['seeds'].max()} training seeds "
+             "(bars: mean, whiskers: std). Velocity error and fall rate: 1,024 evaluation episodes per policy.", color=MUTED, fontsize=9)
     fig.tight_layout(rect=(0, 0.025, 1, 0.97))
     fig.savefig(args.out, dpi=150)
-    print(df[["num_envs", "num_steps", "train_min", "return_mean", "vel_error_xy", "fall_rate"]].to_string(index=False))
+    print(df.round(3).to_string(index=False))
 
 
 if __name__ == "__main__":
