@@ -2,7 +2,15 @@
 
 **When sensor data is asynchronous, late, or missing, how long can a quadruped keep walking safely?**
 
-Research proposal, draft of 2026-12-25. Nothing in this document has been tested yet, except the latency results quoted in "Motivation".
+Research proposal, draft of 2026-12-25. Only the first experiment (BT1) has been run; the text below is the original draft.
+
+> **Update, 2026-12-28, after BT1** (details in [`EXPERIMENT_PLAN.md`](EXPERIMENT_PLAN.md)):
+>
+> - **Supported.** The way of walking changes how long the robot lasts: at 1.0 m/s with all readings frozen, a low-body gait lasts 4.1 s of 5 s, the official gait 1.8 s.
+> - **Weakened.** "Being cautious all the time is expensive" does not hold on flat ground. The low-body gait falls less and tracks better with fresh data, for about 11% more mechanical power.
+>   "Always walk low" has to be added to the BT3 baselines, and the case for *switching* gaits has to come from settings where a low body is costly (rough terrain, obstacles, payload).
+> - **Both points above are provisional.** They come from policies trained for 300 iterations. With 1,500 iterations (1 seed so far) A lasts longer and uses about half the power, which shrinks the low-body advantage and makes its cost larger. BT1c is to be repeated.
+> - **To be rewritten.** In the table under "Motivation", Method B is not a cautious walker. It mostly stands still when commanded forward because it is under-trained: with 1,500 iterations (1 seed) it tracks as well as A and falls in 1.5% of episodes at 80 ms (E2, E3). The motivation "robustness costs tracking" does not survive this.
 
 ## Summary
 

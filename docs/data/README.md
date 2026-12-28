@@ -22,4 +22,23 @@ uv run --no-sync python "$REPO/scripts/evaluate_checkpoints.py" --delay_steps 0 
     --out "$REPO/results/raw/latency/eval_512_2048_s42.csv" "$SWEEP"/*rudin_512x192_s42 "$SWEEP"/*rudin_2048x48_s42
 ```
 
-Newer experiments (E1-E8, BT1) save their CSV files next to this file under the experiment name.
+## Added on 2026-12-28
+
+Each file is produced by a stage of `scripts/run_missing_experiments.sh`; the protocol is described with the results in `docs/EXPERIMENT_GAPS.md` and `docs/EXPERIMENT_PLAN.md`.
+
+| File | Experiment | Stage or command |
+|---|---|---|
+| `e1_order_reversed.csv`, `e1_order_repeated.csv` | E1, evaluation order | commands in `EXPERIMENT_GAPS.md`, E1 |
+| `e1_no_push.csv` | E1, pushes turned off | `e1b` |
+| `e3_history_eval.csv` | E3, methods A, B, C1-C3 at 300 iterations | `e3`, then `e3eval` |
+| `e3_directions_iter300.csv` | E3, velocity reached in 8 directions | `scripts/evaluate_directions.py` on the same runs plus `clean` |
+| `e5_eval_official_noise.csv`, `e5_eval_no_noise.csv` | E5, noise-free baseline | `e5` |
+| `mini_ppo_eval.csv` | E7 | `python -m mini_ppo.evaluate runs/{default,no_vclip,rewnorm,trunc_off}_s{1,2,3} --out ...` |
+| `bt1_freeze_ab.csv.gz`, `bt1_freeze_ab_summary.csv` | BT1a/b, one row per robot, and summary | `bt1`, then `scripts/analyze_freeze.py` |
+| `bt1_freeze_gait.csv.gz`, `bt1_freeze_gait_summary.csv`, `bt1_freeze_gait_decision.csv` | BT1c | `bt1c`, then `scripts/analyze_freeze.py` with the Method A rows of `bt1_freeze_ab` added |
+| `bt1_gait_cost_latency.csv` | BT1c, gait variants at 0-40 ms | `evaluate_checkpoints.py --delay_steps 0 1 2 --seeds 1000` |
+| `bt1_gait_cost_power.csv` | BT1c, power and torque | `evaluate_checkpoints.py --delay_steps 0 --seeds 1000 1001 1002` |
+| `e2_preview_latency_s42.csv`, `e2_preview_directions_s42.csv`, `e2_preview_freeze_s42_summary.csv` | E2 preview: A and B at 1,500 iterations, **seed 42 only** | `evaluate_checkpoints.py`, `evaluate_directions.py`, `evaluate_freeze.py` with `--checkpoint model_1499.pt` |
+
+Note: in `bt1_freeze_ab.csv.gz`, falls later than 5 s after the freeze are still marked as events, because the rollout ran on until the last robot's horizon.
+`analyze_freeze.py` censors them at 5 s. Use the script or the summary, not the raw `event` column.

@@ -4,19 +4,24 @@ What is missing, why it matters, and how to run it on the Ubuntu machine. Result
 `scripts/run_missing_experiments.sh STAGE` runs each stage.
 Time estimates scale the measured 3.4 min for 300 iterations with 4,096 robots; they exclude start-up and evaluation.
 
-| # | Experiment | Priority | Code ready? | Training time |
-|---|---|---|---|---|
-| E0 | Save the raw results behind the current figures | High | Yes | none |
-| E1 | Explain the lower fall rate at 20 ms | High | Yes | none |
-| E2 | Train A and B longer | High | Yes | about 1.7 h |
-| E3 | History and action-history policy (Method C) | High | No | to measure |
-| E4 | Parallelism sweep with 3 seeds | Medium | Training yes, plot no | about 45 min |
-| E5 | Truly clean baseline (no observation noise) | Medium | No | about 10 min |
-| E6 | Sensor noise and dropout | Medium | No | to measure |
-| E7 | Mini PPO ablations and evaluation script | Low | Partly | CPU only |
-| E8 | Rough terrain | Low | No | to measure |
+| # | Experiment | Status (2026-12-29) |
+|---|---|---|
+| E0 | Save the raw results behind the current figures | Done |
+| E1 | Explain the lower fall rate at 20 ms | Done: not order, noise, or pushes; mechanism still open |
+| E2 | Train A, B, and C1 longer | **Interrupted**: 2 of 9 runs trained. Preview: B was under-trained |
+| E3 | History and action-history policy (Method C) | Done at 300 iterations |
+| E4 | Parallelism sweep with 3 seeds | To run; plot script ready |
+| E5 | Truly clean baseline (no observation noise) | Done |
+| E6 | Sensor noise and dropout | To run; code ready. Needs the E2 checkpoints |
+| E7 | Mini PPO ablations and evaluation script | Done |
+| E8 | Rough terrain | To run; config and stage written but never tested |
+
+Resume everything that is left with one command, see [`STATUS.md`](STATUS.md).
 
 ## Setup
+
+The commands below are the original plan with a separate worktree. The experiments were in fact run in the main clone with this branch checked out,
+where the old checkpoints already are, so `REPO` and `OLD` are the same folder.
 
 ```bash
 git fetch origin
@@ -103,7 +108,20 @@ uv run --no-sync python "$REPO/scripts/evaluate_checkpoints.py" --checkpoint mod
 
 **Read the result.** If B's error at 0 ms approaches A's, it was under-trained. If it stays high while the reward curve is flat, the trade-off is real for this observation set, and E3 is the next test.
 
-**Done when.** All 6 runs are evaluated and reported, including any that fail.
+**Done when.** All 6 runs are evaluated and reported, including any that fail. (Extended after E3: C1 is trained too, 9 runs in total.)
+
+**Preview, 1 training seed (2026-12-29). Not a result yet.** The queue was stopped after `baseline_s42` and `randomized_latency_s42` (18 min each).
+Data: `docs/data/e2_preview_latency_s42.csv`, `docs/data/e2_preview_directions_s42.csv`; 1 evaluation seed.
+
+| Seed 42, 1,500 iterations | Fall 0 ms | 20 ms | 40 ms | 80 ms | 160 ms | Velocity error 0 ms | 80 ms | Forward response |
+|---|---|---|---|---|---|---|---|---|
+| A | 0.8% | 1.8% | 68.7% | 100% | 100% | 0.084 | 0.705 | 1.01 |
+| B | 0.6% | 0.3% | 0.8% | **1.5%** | 97.1% | 0.084 | **0.115** | **0.98** |
+
+- With 5 times more training, B walks in every direction and tracks as well as A without latency. For this seed the cost of latency randomization was too little training, not a real trade-off.
+- B still fails at 160 ms, outside its training range.
+- A no longer falls more often at 0 ms than at 20 ms, so the E1 anomaly may also belong to under-trained policies.
+- If the other seeds agree, every conclusion drawn from 300-iteration policies has to be checked again at 1,500, including E3 and BT1c.
 
 ## E3. History policy (Method C)
 

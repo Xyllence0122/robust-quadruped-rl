@@ -1,6 +1,6 @@
 # Experiment Plan: Borrowed Time
 
-Experiments for [`PROPOSAL.md`](PROPOSAL.md). **None of these have been run, and the code marked "new" does not exist yet.**
+Experiments for [`PROPOSAL.md`](PROPOSAL.md). **BT1 is done (2026-12-28); BT2-BT6 have not been run.**
 They are numbered BT1-BT6 to keep them apart from E0-E8 in [`EXPERIMENT_GAPS.md`](EXPERIMENT_GAPS.md), which repair and extend the finished latency study.
 
 ## Order
@@ -75,7 +75,21 @@ Mean survival time in the 5 s after the freeze (RMST, mean ± std over training 
 4. **Slower is not uniformly safer.** With everything frozen, A lasts longest when standing (2.5 s), but lasts longer at 1.0 m/s (1.75 s) than at 0.5 m/s (1.42 s).
 5. The formal BT1 decision needs BT1c (different gaits at the same speed). Comparing A and B does not count, because B stands still under these commands.
 
-### Result of BT1c (2026-12-28): the topic holds, with caveats
+### Result of BT1c (2026-12-28): the topic holds at 300 iterations; to be repeated at 1,500
+
+> **Warning (2026-12-29).** All gaits below were trained for only 300 iterations, and Method A was not converged. A preview with one longer-trained policy
+> (seed 42, 1.0 m/s, all readings frozen; `docs/data/e2_preview_freeze_s42_summary.csv`) shows that this matters:
+>
+> | Seed 42 | Survival (of 5 s) | Fell within 5 s | Fall rate, normal evaluation | Mechanical power |
+> |---|---|---|---|---|
+> | A, 300 iterations | 2.02 s | 81% | 16.1% | 83 W |
+> | A, 1,500 iterations | 3.15 s | 50% | 0.8% | 47 W |
+> | B, 1,500 iterations | 2.63 s | 68% | 0.6% | 59 W |
+> | Low body, 300 iterations | 4.54 s | 13% | 2.4% | 94 W |
+>
+> The advantage of the low body over A shrinks from 2.2 to 1.4 times for this seed, below the 1.5 of the decision rule, and its power cost may be far more than 11%.
+> Until the gaits are retrained for 1,500 iterations (stage `bt1c_1500`), **BT1 should be read as promising, not as decided.**
+> Delay randomization did not make B last longer than A after a freeze, so surviving a freeze is not the same skill as tolerating latency (1 seed).
 
 Three gait variants of Method A, 3 training seeds each, 300 iterations, same freeze protocol as above (stage `bt1c`; configs `gait_low`, `gait_long_steps`, `gait_short_steps`).
 They are compared with Method A (`baseline`, same seeds and protocol). Data: `docs/data/bt1_freeze_gait.csv.gz` (Method A rows are in `bt1_freeze_ab.csv.gz`),
@@ -131,6 +145,7 @@ On flat ground the room for an adaptive method is at most the 11% power. The cas
 | Delay and dropout randomization with memory | Strongest simple alternative |
 | Time-stamped input, no estimate | Shows whether the estimate adds anything |
 | Rule: slow down and stop when data is old | The method must beat this |
+| Always use the low-body gait (added after BT1) | Simple and strong on flat ground; the method must beat this too |
 | TARC-style variable action duration | Closest published work |
 
 - **Metrics.** Fall rate, safe walking time after the interruption, average speed, and unnecessary stops.

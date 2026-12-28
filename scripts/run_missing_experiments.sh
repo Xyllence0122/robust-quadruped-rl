@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Queue for the missing experiments (docs/EXPERIMENT_GAPS.md, docs/EXPERIMENT_PLAN.md). One GPU job at a time.
 #
-# Usage: scripts/run_missing_experiments.sh STAGE [STAGE ...]   (stages: smoke bt1 e5 e3 e3eval bt1c e1b e2 e6 bt1_1500 e4 e8)
+# Usage: scripts/run_missing_experiments.sh STAGE [STAGE ...]   (stages: smoke bt1 e5 e3 e3eval bt1c e1b e2 e6 bt1_1500 bt1c_1500 e4 e8)
 set -uo pipefail
 
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
@@ -84,6 +84,16 @@ for stage in "$@"; do
             --out "$RAW/sensor/noise_1500.csv" "${long[@]}" > "$RAW/sensor/noise_1500.log" 2>&1
         py "$REPO/scripts/evaluate_checkpoints.py" --checkpoint model_1499.pt --dropouts 0.25 0.5 0.75 0.9 \
             --out "$RAW/sensor/dropout_1500.csv" "${long[@]}" > "$RAW/sensor/dropout_1500.log" 2>&1
+        ;;
+    bt1c_1500)
+        for c in gait_low gait_long_steps gait_short_steps; do
+            for s in "${SEEDS[@]}"; do train $c "$s" "$REPO/logs/gait_1500" --max_iterations 1500; done
+        done
+        py "$REPO/scripts/evaluate_freeze.py" --checkpoint model_1499.pt --out "$RAW/bt1/freeze_gait_1500.csv" \
+            "$REPO"/logs/gait_1500/gait_*_s4? "$REPO"/logs/latency_1500/baseline_s4? > "$RAW/bt1/freeze_gait_1500.log" 2>&1
+        py "$REPO/scripts/evaluate_checkpoints.py" --checkpoint model_1499.pt --delay_steps 0 2 --seeds 1000 1001 1002 \
+            --out "$RAW/bt1/gait_cost_1500.csv" "$REPO"/logs/gait_1500/gait_*_s4? "$REPO"/logs/latency_1500/baseline_s4? \
+            > "$RAW/bt1/gait_cost_1500.log" 2>&1
         ;;
     bt1_1500)
         py "$REPO/scripts/evaluate_freeze.py" --checkpoint model_1499.pt --out "$RAW/bt1/freeze_1500.csv" \
