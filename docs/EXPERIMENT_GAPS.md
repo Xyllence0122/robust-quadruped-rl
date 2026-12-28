@@ -149,6 +149,20 @@ Added noise must be defined relative to the official noise that is already prese
 - Truncation ablation, which already has a flag:
   `for s in 1 2 3; do uv run python -m mini_ppo.train --run-name trunc_off_s$s --set truncation_bootstrap=false --set seed=$s; done`
 
+**Result (2026-12-28): Done.** `mini_ppo/evaluate.py` runs the deterministic policy (the Gaussian mean) on the same 20 episodes (seeds 10000-10019) for every run.
+Data: `docs/data/mini_ppo_eval.csv`. Pendulum-v1, 300k steps, 3 training seeds.
+
+| Run | Changed from the current default | Return (mean ± std over seeds) |
+|---|---|---|
+| `rewnorm` | none (current default) | -125 ± 4 |
+| `trunc_off` | time limit treated as a termination | -987 ± 180 |
+| `default` | no reward normalization | -491 ± 300 |
+| `no_vclip` | no reward normalization, no value clipping | -838 ± 110 |
+
+Pendulum never terminates; it only stops at 200 steps. Treating that time limit as a terminal state tells the critic that the value drops to zero at step 200,
+which it cannot see from the state, so the value targets become inconsistent and learning fails within this budget. This is the case for bootstrapping at truncation in `buffer.py`.
+The deterministic returns are better than the training returns in `progress.csv` (-200 for `rewnorm`), because training returns include exploration noise.
+
 ## E8. Rough terrain
 
 Only after E1-E3. Registered task: `Isaac-Velocity-Rough-UnitreeGo2`. The latency wrapper has not been tested with height-scan observations.
