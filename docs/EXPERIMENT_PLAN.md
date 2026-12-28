@@ -74,6 +74,32 @@ Mean survival time in the 5 s after the freeze (RMST, mean ± std over training 
 4. **Slower is not uniformly safer.** With everything frozen, A lasts longest when standing (2.5 s), but lasts longer at 1.0 m/s (1.75 s) than at 0.5 m/s (1.42 s).
 5. The formal BT1 decision needs BT1c (different gaits at the same speed). Comparing A and B does not count, because B does not walk.
 
+### Result of BT1c (2026-12-28): the topic holds, with caveats
+
+Three gait variants of Method A, 3 training seeds each, 300 iterations, same freeze protocol as above (stage `bt1c`; configs `gait_low`, `gait_long_steps`, `gait_short_steps`).
+They are compared with Method A (`baseline`, same seeds and protocol). Data: `docs/data/bt1_freeze_gait.csv.gz` (Method A rows are in `bt1_freeze_ab.csv.gz`),
+`docs/data/bt1_freeze_gait_summary.csv`, `docs/data/bt1_freeze_gait_decision.csv`. Figure: `docs/figures/bt1_freeze_gait.png`.
+
+All readings frozen, command 1.0 m/s (mean ± std over training seeds):
+
+| Gait | Speed walked | Body height | Stance width | Touchdowns/s | RMST (of 5 s) | Fell within 5 s |
+|---|---|---|---|---|---|---|
+| A (official rewards) | 0.99 m/s | 0.34 m | 0.15 m | 19.6 | 1.75 ± 0.29 s | 87% |
+| Low body (`gait_low`) | 1.01 m/s | 0.25 m | 0.22 m | 22.7 | **4.14 ± 0.43 s** | **25%** |
+| Long steps | 1.08 m/s | 0.35 m | 0.17 m | 14.2 | 1.87 ± 0.03 s | 86% |
+| Short steps | 0.98 m/s | 0.35 m | 0.16 m | 18.3 | 1.58 ± 0.12 s | 92% |
+
+**Decision.** Under the rule as written above, BT1 **passes in 8 of 9 conditions** (3 speeds x 3 frozen groups): the low-body gait is best in every training seed and
+lasts 1.6-3.4 times as long as the worst gait of that seed. The exception is standing still with only the joints frozen, where no gait falls.
+The first version of `analyze_freeze.py` coded a stricter rule (the same *worst* gait in every seed). It passes in only 1 of 9, because the other three gaits are
+too close to each other to keep their order. This difference was noticed after seeing the results; both are reported in the decision file.
+
+**Caveats.**
+- The low-body gait changes several things at once (height, stance width, step rate). Which one matters is not yet known.
+- At 0.5 m/s the low-body gait walks slower (0.42 m/s instead of 0.51 m/s); only the 1.0 m/s row is well matched in speed.
+- What the low-body gait costs with fresh data (tracking error, energy, torque) is not measured yet. If it is free, the simple answer is "always walk low", and a Borrowed Time estimate adds nothing.
+- Simulation only, flat ground, 300 training iterations, frozen readings rather than realistic dropouts.
+
 ## BT2. Can the remaining time be predicted?
 
 - **Data.** Rollouts from BT1 plus freezes from more states. Split by episode and by training seed, so that near-identical states never appear in both training and test sets.

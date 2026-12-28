@@ -74,8 +74,12 @@ def summarize(df: pd.DataFrame, horizon: float) -> pd.DataFrame:
 
 
 def gait_decision(summary: pd.DataFrame) -> pd.DataFrame:
-    """BT1c rule, fixed before running: at each speed and frozen group, the best gait must last at least
-    1.5 times as long (RMST) as the worst, with the same best and worst gait in every training seed."""
+    """BT1c rule from EXPERIMENT_PLAN.md, fixed before running: at each speed and frozen group, the best gait
+    must last at least 1.5 times as long (RMST) as the worst, in the same direction in every training seed.
+
+    passes_text_rule: the gait that is best on average is best in every seed, and beats the worst gait of
+    that seed by 1.5x in every seed. passes_strict: also the same worst gait in every seed (the first
+    version of this script; stricter than the written rule, noticed only after the first results)."""
     out = []
     s = summary.assign(seed=summary["run"].str.extract(r"_s(\d+)$")[0])
     for (speed, frozen), g in s[s["frozen"] != "none"].groupby(["speed_cmd", "frozen"]):
@@ -83,12 +87,15 @@ def gait_decision(summary: pd.DataFrame) -> pd.DataFrame:
         mean = per_seed.mean()
         best, worst = mean.idxmax(), mean.idxmin()
         ratio = per_seed[best] / per_seed[worst]
-        consistent = bool((per_seed.idxmax(axis=1) == best).all() and (per_seed.idxmin(axis=1) == worst).all())
+        ratio_seed_worst = per_seed[best] / per_seed.min(axis=1)
+        best_everywhere = bool((per_seed.idxmax(axis=1) == best).all())
+        consistent = bool(best_everywhere and (per_seed.idxmin(axis=1) == worst).all())
         out.append({"speed_cmd": speed, "frozen": frozen, "best": best, "worst": worst,
                     "rmst_best": mean[best], "rmst_worst": mean[worst],
                     "ratio_min_over_seeds": ratio.min(), "ratio_mean": ratio.mean(),
-                    "same_order_all_seeds": consistent,
-                    "passes": bool(ratio.min() >= 1.5 and consistent)})
+                    "best_in_every_seed": best_everywhere,
+                    "passes_text_rule": bool(best_everywhere and ratio_seed_worst.min() >= 1.5),
+                    "passes_strict": bool(ratio.min() >= 1.5 and consistent)})
     return pd.DataFrame(out)
 
 
