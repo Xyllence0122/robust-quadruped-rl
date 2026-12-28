@@ -1,7 +1,8 @@
 # Robust Quadruped Locomotion under Observation Corruptions
 
-> **Status: work in progress.** A from-scratch PPO, a scaled-down reproduction of Rudin et al. (2021), and a first
-> latency study are done. All results below are **preliminary** (few seeds, flat terrain only).
+> **Status: work in progress.** A from-scratch PPO, a scaled-down reproduction of Rudin et al. (2021), a first
+> latency study, and the first sensor-freeze experiment are done. All results below are **preliminary** (few seeds, flat terrain only).
+> Where the work stopped and how to resume it: [`docs/STATUS.md`](docs/STATUS.md).
 > This README separates what is **done** from what is **planned**.
 
 ## Overview
@@ -37,23 +38,24 @@ so it keeps uncorrupted observations (an asymmetric actor-critic). This is a doc
 configuration, where the actor and critic share one observation group.
 
 The official task adds uniform observation noise by default, and this project currently leaves it on for the actor and
-the critic, in every method. "Without latency" therefore does not mean noise-free.
+the critic, in every method except the noise-free baseline (E5). "Without latency" therefore does not mean noise-free.
 
-### Corruption types (planned)
+### Corruption types (all implemented; noise and dropout not evaluated yet)
 
 | Corruption | Model | Evaluation levels |
 |---|---|---|
 | Latency | FIFO buffer delaying observations by *k* control steps | *k* = 0, 1, 2, 4, 8 (0 / 20 / 40 / 80 / 160 ms at the 50 Hz control rate) |
-| Sensor noise | Gaussian noise on normalized observations, scaled per observation group | clean / low / medium / high |
-| Dropout | Group-wise sensor loss (e.g. joint velocities, angular velocity) and element-wise loss | *p* = 0%, 5%, 10%, 20%, 30% |
+| Sensor noise | Extra uniform noise, as a multiple of each term's official noise range | 0, 1, 2, 4, 8 times |
+| Dropout | Each sensor group (IMU, joints) loses its reading with probability *p* per step; the last one is kept | *p* = 25%, 50%, 75%, 90% |
+| Freeze | A sensor group stops updating at a random time | IMU, joints, or both |
 
-### Methods compared (planned)
+### Methods compared
 
 | Method | Training observations |
 |---|---|
 | **A. Baseline PPO** | Official observations: default uniform noise, no added corruption |
-| **B. Corruption-randomized PPO** | Random latency, noise, and dropout sampled from ranges defined in config files |
-| C. History-based policy *(optional extension)* | Stacked observation history or a recurrent policy |
+| **B. Latency-randomized PPO** | Random latency of 0-80 ms per robot and episode |
+| C. History-based policy | B plus the last 8 actions (C1), the last 8 delayed readings (C2), or both (C3) |
 
 Every method is evaluated on the same grid of corruption conditions with **at least 3 random seeds**.
 Robustness is judged by velocity-tracking error, fall rate, and episode length, not by reward alone.
@@ -65,20 +67,20 @@ Robustness is judged by velocity-tracking error, fall rate, and episode length, 
 | Environment audit and official compatibility check | Done ([`docs/ENVIRONMENT_AUDIT.md`](docs/ENVIRONMENT_AUDIT.md)) |
 | Isaac Lab 3.0.0 install and Go2 training smoke test | Done (see measurements below) |
 | RL theory notes, from MDP to PPO | Done ([`docs/THEORY_NOTES.md`](docs/THEORY_NOTES.md)) |
-| From-scratch PPO (`mini_ppo/`) on Pendulum-v1 | In progress: networks, GAE buffer, PPO update, training loop, reward normalization, 31 tests done; evaluation script and ablations next |
+| From-scratch PPO (`mini_ppo/`) on Pendulum-v1 | Done: training, deterministic evaluation, and ablations of reward normalization, value clipping, and truncation (E7) |
 | Scaled-down reproduction of Rudin et al. (2021): number of parallel robots | Done, first pass (1 training seed) |
 | Official Go2 flat baseline (3 seeds) | Trained; documentation of observations, actions, and rewards still to write |
-| Observation corruption framework | In progress: latency done (FIFO buffer, per-robot delay, reset handling, 11 tests); noise and dropout planned |
-| Latency experiment: Method A vs. Method B (3 seeds) | Done, first pass |
+| Observation corruption framework | Latency, noise, dropout, freeze, and history implemented and unit-tested; noise and dropout sweeps not run yet (E6) |
+| Latency experiment: Methods A, B, C (3 seeds, 300 iterations) | Done; all latency-trained policies are under-trained. 1,500-iteration runs: 2 of 9 done (E2) |
 | Literature survey | First pass done ([`docs/PAPER_NOTES.md`](docs/PAPER_NOTES.md)) |
 | Report | Draft ([`report/REPORT.md`](report/REPORT.md)) |
-| Missing experiments and how to run them | Listed ([`docs/EXPERIMENT_GAPS.md`](docs/EXPERIMENT_GAPS.md)) |
-| Next topic: *Schrödinger's Dog: Walking on Borrowed Time* | Proposal only, no experiments yet ([proposal](docs/PROPOSAL.md), [experiment plan](docs/EXPERIMENT_PLAN.md), [related work](docs/RELATED_WORK.md)) |
+| Missing experiments | E0, E1, E3, E5, E7 done; E2 started; E4, E6, E8 to run ([`docs/EXPERIMENT_GAPS.md`](docs/EXPERIMENT_GAPS.md)) |
+| Next topic: *Schrödinger's Dog: Walking on Borrowed Time* | First experiment (BT1) done at 300 iterations: the way of walking changes how long the robot lasts without sensor data; to be repeated with longer training ([proposal](docs/PROPOSAL.md), [experiment plan](docs/EXPERIMENT_PLAN.md), [related work](docs/RELATED_WORK.md)) |
 
 ## Preliminary results
 
-Figures in `docs/figures/` are snapshots. The scripts named under each result regenerate them into `results/figures/`, but they need raw logs that are not in Git yet
-(see E0 in [`docs/EXPERIMENT_GAPS.md`](docs/EXPERIMENT_GAPS.md)).
+Figures in `docs/figures/` are snapshots. The scripts named under each result regenerate them into `results/figures/`, but they need raw logs that are not in Git.
+The evaluation results behind every figure are in [`docs/data/`](docs/data/README.md).
 
 ### From-scratch PPO on Pendulum-v1 (3 seeds, 300k steps)
 
@@ -118,10 +120,15 @@ Single training seed: treat as a first pass. Scripts: `scripts/run_parallelism_s
 | 80 ms | 99.9% | **31.2 ± 13.4%** | 0.695 | 0.603 |
 | 160 ms (unseen by B) | 100% | 87.4 ± 4.9% | 0.802 | 0.649 |
 
-A is trained without latency; B samples 0–80 ms per robot and episode. B is far more robust to latency inside its
-training range, but tracks velocity commands about 4× worse without latency and fails beyond its training range.
-A falls slightly less often at 20 ms than at 0 ms (see the figure); this is unexplained and may be an evaluation artifact.
-Whether B under-tracks because it learned a conservative gait or because 300 iterations are too few is not yet tested.
+A is trained without latency; B samples 0–80 ms per robot and episode.
+
+**B's low fall rate must not be read as robustness.** A robot that never moves scores a velocity error of about 0.75 m/s under these commands.
+Commanded in 8 directions, B reaches 58-113% of the commanded speed when walking backward but only 1-2% when walking forward: it mostly stands still (E3).
+
+**B was under-trained.** A preview with 1,500 iterations (1 training seed, E2 in progress) walks in every direction, tracks as well as A without latency (0.084 m/s),
+and falls in 1.5% of episodes at 80 ms, where A falls in 100%. It still fails at 160 ms. The table above will be replaced when all seeds are done.
+
+A falls less often at 20 ms than at 0 ms. This is not caused by evaluation order, observation noise, or pushes (E1, E5); the cause is still open.
 Evaluation is not bit-exact on GPU: re-running one condition changed its fall rate by about 1 percentage point.
 Scripts: `scripts/run_latency_training.sh`, `scripts/plot_latency_training.py`; watch a policy with `scripts/play_delayed.py`.
 
@@ -131,6 +138,25 @@ The same collapse at 40 ms appears for policies trained without latency regardle
 (1 training seed each, `scripts/plot_latency.py`):
 
 ![Latency evaluation of the parallelism-sweep policies](docs/figures/latency.png)
+
+### Sensor freeze: does the way of walking matter? (BT1, 3 training seeds, 1,024 robots per condition)
+
+Robots walk forward at 1.0 m/s, then all sensor readings freeze at a random time while the policy keeps running.
+Survival is the mean time until the fall within the next 5 s.
+
+| Gait | Speed walked | Body height | Survival after the freeze | Fell within 5 s | Fall rate, normal evaluation | Mechanical power |
+|---|---|---|---|---|---|---|
+| A (official rewards) | 0.99 m/s | 0.34 m | 1.75 ± 0.29 s | 87% | 11.8% | 84 W |
+| Low body | 1.01 m/s | 0.25 m | **4.14 ± 0.43 s** | **25%** | **2.3%** | 93 W |
+| Long steps | 1.08 m/s | 0.35 m | 1.87 ± 0.03 s | 86% | 5.4% | 78 W |
+| Short steps | 0.98 m/s | 0.35 m | 1.58 ± 0.12 s | 92% | 10.2% | 83 W |
+
+At the same speed, a low-body gait lasts more than twice as long as the others, for about 11% more mechanical power than A.
+**These policies were trained for only 300 iterations.** With 1,500 iterations (1 seed), A lasts 3.2 s and needs only 47 W, so both the advantage and the low cost of the low body
+are likely smaller than this table suggests. The gaits will be retrained before drawing a conclusion.
+Details, decision rule, and caveats: [`docs/EXPERIMENT_PLAN.md`](docs/EXPERIMENT_PLAN.md). Scripts: `scripts/evaluate_freeze.py`, `scripts/analyze_freeze.py`.
+
+![Survival after sensor readings freeze](docs/figures/bt1_freeze_gait.png)
 
 ## Setup
 
@@ -163,7 +189,7 @@ This repository (the from-scratch PPO study, CPU-only PyTorch):
 git clone https://github.com/Xyllence0122/robust-quadruped-rl.git
 cd robust-quadruped-rl
 uv sync --extra mini
-uv run pytest mini_ppo/tests -v
+uv run pytest
 ```
 
 Isaac Lab is installed separately, following the [official installation guide](https://docs.nvidia.com/isaaclab/isaac-lab/installation):
@@ -180,18 +206,18 @@ uv run isaaclab train --rl_library rsl_rl --task Isaac-Velocity-Flat-UnitreeGo2 
 ```text
 robust-quadruped-rl/
 ├── mini_ppo/               # From-scratch PPO: networks, GAE buffer, PPO update, training, plots, tests
-├── robust_quadruped_rl/    # Latency corruption and the delayed-observation Isaac Lab wrapper
-├── configs/                # Method A and Method B training configs
+├── robust_quadruped_rl/    # Latency, noise, dropout, freeze, and history in an Isaac Lab wrapper
+├── configs/                # One training config per method and gait variant
 ├── scripts/                # Go2 training, checkpoint evaluation, 3D playback, and plot scripts
 ├── tests/                  # Unit tests for the corruption framework
-├── docs/                   # Proposal, experiment plan, paper notes, theory notes, environment audit, troubleshooting
+├── docs/                   # Status, evaluation data, proposal, experiment plan, paper notes, theory notes, environment audit, troubleshooting
 ├── report/                 # Research report (draft)
 └── results/                # Raw logs and generated figures (not committed)
 ```
 
 ## Reproducibility principles
 
-- Every figure is generated from raw logs by a script. Committing the small evaluation CSV files is still to do.
+- Every figure is generated by a script. The evaluation results behind it are in `docs/data/`.
 - Experiments use fixed seeds; all seeds are reported, including failed runs.
 - Checkpoints, videos, and raw logs are excluded from Git.
 - Software versions and hardware are recorded for every experiment.

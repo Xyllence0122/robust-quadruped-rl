@@ -2,10 +2,11 @@
 
 **Status: draft.** Results are preliminary: 3 training seeds for the latency study, 1 for the parallelism sweep, flat terrain, simulation only.
 Items marked **TODO** have no data yet and link to [`EXPERIMENT_GAPS.md`](../docs/EXPERIMENT_GAPS.md).
+Revised on 2026-12-29 after experiments E1, E3, E5 and E7. The first draft read Method B's low fall rate as robustness; that reading was wrong.
 
 ## Abstract
 
-Locomotion policies are often trained with immediate sensor readings, while real robots act on delayed ones. We measure how observation latency affects a PPO velocity-tracking policy for the Unitree Go2 in Isaac Lab. Policies trained without latency fall in 69% of episodes at 40 ms and in almost all at 80 ms. Randomizing latency between 0 and 80 ms during training lowers the fall rate at 80 ms to 31%, but velocity error without latency rises from 0.165 to 0.641 m/s, and the policy still fails at 160 ms. Whether this cost comes from too little training or from missing information in the observation is open.
+Locomotion policies are often trained with immediate sensor readings, while real robots act on delayed ones. We measure how observation latency affects a PPO velocity-tracking policy for the Unitree Go2 in Isaac Lab. Policies trained without latency fall in 69% of episodes at 40 ms and in almost all at 80 ms. Randomizing latency between 0 and 80 ms during training lowers the fall rate at 80 ms to 31%, but not because the policy walks robustly: after 300 iterations it walks backward and mostly stands still when commanded forward. Adding the last 8 actions to the input lowers the velocity error without latency from 0.637 to 0.436 m/s, still far from the 0.166 m/s of the policy trained without latency. Fall rate alone is therefore a misleading measure of robustness. A first policy trained for 1,500 iterations (one seed) closes the gap: it tracks as well as the policy trained without latency and falls in 1.5% of episodes at 80 ms. The remaining seeds are still to be trained.
 
 ## 1. Introduction
 
@@ -52,11 +53,33 @@ Mean ± standard deviation over training seeds.
 ![Method A and Method B under latency](../docs/figures/latency_training.png)
 
 - A fails between 20 and 40 ms.
-- B is far more stable inside its training range, but does not extrapolate to 160 ms.
-- B's velocity error is almost flat across latency, so it tracks poorly everywhere rather than only when delayed.
+- B falls far less than A at 40-80 ms, but this is not robust walking. Its velocity error is almost flat across latency and close to the 0.75 m/s of a robot that never moves (Section 4.2).
+- B does not extrapolate to 160 ms.
 - B varies much more between seeds than A.
 
-### 4.2 Number of parallel robots
+### 4.2 Who actually walks? Adding history
+
+Methods C1-C3 add the last 8 actions, the last 8 delayed readings, or both to B's input. 3 training seeds, 3 evaluation seeds, 300 iterations.
+The last three columns are the velocity reached divided by the velocity commanded, at 0.8 m/s without latency (range over training seeds).
+
+| Method | Fall 0 ms | Fall 80 ms | Velocity error 0 ms | Forward | Sideways | Backward |
+|---|---|---|---|---|---|---|
+| A | 12.3% | 99.9% | 0.166 | 0.97-1.11 | 0.98-1.10 | 0.97-1.02 |
+| B | 23.9% | 30.8% | 0.637 | 0.01-0.02 | 0.00-0.26 | 0.58-1.13 |
+| C1 (actions) | 17.9% | 25.0% | 0.436 | 0.00-0.01 | 0.44-0.96 | 1.06-1.14 |
+| C2 (readings) | 3.6% | 7.3% | 0.747 | 0.00 | 0.00 | 0.00 |
+| C3 (both) | 2.4% | 4.5% | 0.747 | 0.00 | 0.00 | 0.00 |
+
+- C2 and C3 have the lowest fall rates and never move.
+- Action history helps: C1 has a lower velocity error than B for every pair of seeds, and recovers about 43% of the tracking that B loses against A.
+- No latency-trained policy walks forward after 300 iterations.
+
+### 4.3 Observation noise and the 20 ms anomaly
+
+- **Noise.** A policy trained without the official observation noise falls in 93% of episodes at 40 ms, against 70% with it (3 training seeds each). The default noise already gives some protection against latency.
+- **Anomaly.** A falls less often at 20 ms than at 0 ms (7.5% vs 11.8%, same sign in 9 of 9 pairs of policy and evaluation seed). Evaluation order, observation noise, and random pushes do not explain it. The cause is open.
+
+### 4.4 Number of parallel robots
 
 One training seed, 98,304 samples per update.
 
@@ -70,23 +93,25 @@ One training seed, 98,304 samples per update.
 
 Performance drops once each robot collects 12 steps or fewer, consistent with the roughly 25-step limit in Rudin et al. (2021).
 
-### 4.3 From-scratch PPO
+### 4.5 From-scratch PPO
 
 On Pendulum-v1 (3 seeds), reward normalization raises the final return from −674 ± 208 to −163 ± 4. With raw rewards the critic barely learns.
+Evaluated with the deterministic policy on 20 fixed episodes, the default setting reaches −125 ± 4. Treating the 200-step time limit as a termination lowers this to −987 ± 180.
 
 ## 5. Discussion
 
 **Why might B track poorly?** Two explanations fit the data:
 
-- *Under-training.* B solves a harder problem in the same 300 iterations. **TODO: E2.**
-- *Missing information.* At 80 ms, four recent actions have not yet shown up in the observation, but the policy receives only the last one and does not know its delay. **TODO: E3.**
+- *Under-training.* B solves a harder problem in the same 300 iterations, and its training curves were still improving at the end. A preview supports this explanation: with 1,500 iterations (seed 42 only) B tracks at 0.084 m/s without latency, like A, and falls in 1.5% of episodes at 80 ms. **TODO: E2**, remaining seeds.
+- *Missing information.* At 80 ms, four recent actions have not yet shown up in the observation, but the policy receives only the last one and does not know its delay. E3 supports this in part: action history helps, but does not close the gap within 300 iterations.
 
-**Unexplained result.** Method A falls less often at 20 ms than at 0 ms. This may be an evaluation artifact, so differences of a few percentage points should not be interpreted yet. **TODO: E1.**
+**Measuring robustness.** A policy that stands still rarely falls. Fall rate has to be reported together with the velocity actually reached.
 
 ## 6. Limitations
 
 - Simulation only, flat terrain, one robot model.
 - Observation latency only. Actuator delay, jitter, and packet loss are not modeled.
+- All results in Section 4 except the preview use 300 iterations, which is too few for the latency-trained policies.
 - Latency is constant within an episode and a multiple of 20 ms.
 - The actor observes base linear velocity, which a real Go2 cannot measure directly.
 - Episodes that end in a fall are shorter, so velocity error is not fully comparable between conditions with different fall rates.
@@ -94,9 +119,9 @@ On Pendulum-v1 (3 seeds), reward normalization raises the final return from −6
 
 ## 7. Next steps
 
-1. Rule out an evaluation artifact at 0-20 ms (E1).
-2. Train both methods longer (E2).
-3. Add action and observation history (E3).
+1. Finish the 1,500-iteration runs of A, B, and C1 (E2).
+2. Sweep sensor noise and dropout (E6) and repeat the parallelism sweep with 3 seeds (E4).
+3. Find out why A falls more often without latency than at 20 ms.
 4. Validate on a real quadruped, starting by measuring its actual sensor-to-action latency. **This needs hardware access.**
 
 ## References
