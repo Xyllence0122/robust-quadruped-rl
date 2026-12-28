@@ -49,6 +49,12 @@ def method_of(run: str) -> str:
     return re.sub(r"_s\d+$", "", run)
 
 
+def censor(df: pd.DataFrame, horizon: float) -> pd.DataFrame:
+    """Censor every robot at the horizon, also those whose rollout ran longer because they froze earlier."""
+    late = df["time_s"] > horizon
+    return df.assign(event=df["event"] & ~late, time_s=df["time_s"].where(~late, horizon))
+
+
 def summarize(df: pd.DataFrame, horizon: float) -> pd.DataFrame:
     rows = []
     for (run, speed, frozen), g in df.groupby(["run", "speed_cmd", "frozen"]):
@@ -101,7 +107,7 @@ def plot(df: pd.DataFrame, summary: pd.DataFrame, horizon: float, out: Path):
                                                 & (df["run"].map(method_of) == method)].groupby("run")):
                     kept = g[~g["fell_before_freeze"]]
                     t, s = kaplan_meier(kept["time_s"].to_numpy(float), kept["event"].to_numpy(bool))
-                    ax.step(np.append(t, horizon), np.append(s, s[-1]), where="post", color=color, lw=1.4,
+                    ax.step(np.append(t[t < horizon], horizon), np.append(s[t < horizon], s[t < horizon][-1]), where="post", color=color, lw=1.4,
                             alpha=0.85, label=method if k == 0 else None)
             ax.set_title(f"{frozen} frozen, {speed:g} m/s", loc="left", fontsize=10, fontweight="bold")
             ax.grid(color=GRID, lw=0.8)
@@ -123,7 +129,7 @@ def main():
     parser.add_argument("--horizon", type=float, default=5.0)
     parser.add_argument("--out", type=Path, required=True, help="output prefix")
     args = parser.parse_args()
-    df = pd.concat(pd.read_csv(f) for f in args.csv)
+    df = censor(pd.concat(pd.read_csv(f) for f in args.csv), args.horizon)
     summary = summarize(df, args.horizon)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     summary.to_csv(f"{args.out}_summary.csv", index=False)

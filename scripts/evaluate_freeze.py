@@ -56,6 +56,7 @@ def rollout(env, policy, seed, speed, groups, args) -> list[dict]:
     speed_sum, height_sum, width_sum, touchdowns, window = zeros(), zeros(), zeros(), zeros(), zeros()
     prev_contact = None
     window_steps = round(1.0 / dt)
+    horizon_steps = round(args.horizon_s / dt)
     for t in range(freeze_to + round(args.horizon_s / dt)):
         in_window = alive & (t >= freeze_step - window_steps) & (t < freeze_step)
         vel = to_torch(robot.data.root_lin_vel_b)
@@ -84,6 +85,8 @@ def rollout(env, policy, seed, speed, groups, args) -> list[dict]:
     for i in range(n):
         f, fs, w = int(freeze_step[i]), int(fall_step[i]), max(float(window[i]), 1.0)
         before = fs >= 0 and fs < f
+        if fs - f + 1 > horizon_steps:  # rollouts last until the latest freeze plus the horizon
+            fs = -1
         rows.append({
             "env": i,
             "eval_seed": seed,

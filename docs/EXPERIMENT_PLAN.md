@@ -51,6 +51,29 @@ BT1c is the real test. BT1a alone is not enough, because "slower is safer" is ob
 
 **Decision rule (provisional, fixed before running).** Continue if, at matched speed, the best way of walking lasts at least 1.5 times as long as the worst, in the same direction for all 3 training seeds.
 
+### Result of BT1a and BT1b (2026-12-28)
+
+Run with `scripts/run_missing_experiments.sh bt1`, analysed with `scripts/analyze_freeze.py`.
+Methods A and B, 3 training seeds, 1,024 robots per condition, freeze at a random time 3-5 s after reset, pushes off, no latency, censored 5 s after the freeze.
+Data: `docs/data/bt1_freeze_ab.csv.gz` (one row per robot), `docs/data/bt1_freeze_ab_summary.csv`. Figure: `docs/figures/bt1_freeze_ab.png`.
+
+Mean survival time in the 5 s after the freeze (RMST, mean ± std over training seeds), Method A:
+
+| Command | Nothing frozen | Joints frozen | IMU frozen | All frozen | Speed actually walked |
+|---|---|---|---|---|---|
+| 0 m/s | 4.99 s | 4.97 ± 0.03 s | 3.31 ± 0.17 s | 2.46 ± 0.51 s | 0.00 m/s |
+| 0.5 m/s | 4.88 s | 2.44 ± 0.25 s | 2.47 ± 0.16 s | 1.42 ± 0.15 s | 0.51 m/s |
+| 1.0 m/s | 4.99 s | 2.27 ± 0.04 s | 2.60 ± 0.11 s | 1.75 ± 0.29 s | 0.99 m/s |
+
+**Findings.**
+1. **Method B does not walk.** With a forward command of 0.5 or 1.0 m/s, B moves at 0.02 and 0.01 m/s, with 1-3 foot touchdowns per second instead of A's 17-20.
+   B's long survival under freezes and its flat 0.6 m/s velocity error in the latency study both come from standing still.
+   The A-versus-B comparison is therefore not a comparison of ways of walking, and the latency study's conclusion about B has to be rewritten (see E2 and E3).
+2. **With all readings frozen, a walking A policy falls within about 1.2 s (median)** and 87-95% fall within 5 s. This is the time scale a Borrowed Time estimate would have to predict.
+3. **Which sensor matters depends on the motion.** Standing still, freezing the joints costs almost nothing (3% falls), while freezing the IMU makes 67% fall. When walking, losing either one is about equally bad.
+4. **Slower is not uniformly safer.** With everything frozen, A lasts longest when standing (2.5 s), but lasts longer at 1.0 m/s (1.75 s) than at 0.5 m/s (1.42 s).
+5. The formal BT1 decision needs BT1c (different gaits at the same speed). Comparing A and B does not count, because B does not walk.
+
 ## BT2. Can the remaining time be predicted?
 
 - **Data.** Rollouts from BT1 plus freezes from more states. Split by episode and by training seed, so that near-identical states never appear in both training and test sets.
