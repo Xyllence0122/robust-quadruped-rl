@@ -137,6 +137,21 @@ uv run --no-sync python "$REPO/scripts/evaluate_checkpoints.py" --checkpoint mod
 **Needs code.** A config key that sets the policy group's `enable_corruption` to false, for training and for evaluation.
 **Done when.** Noise-free and official baselines (3 seeds each) are compared under both evaluation settings.
 
+**Result (2026-12-28): Done.** Config `configs/clean.yaml` (`obs_noise: false`), stage `e5`.
+Data: `docs/data/e5_eval_official_noise.csv`, `docs/data/e5_eval_no_noise.csv`. 3 training seeds x 3 eval seeds; ± is the std over training seeds.
+
+| Policy | Noise at evaluation | Fall 0 ms | Fall 20 ms | Fall 40 ms | Velocity error 0 ms |
+|---|---|---|---|---|---|
+| A (official noise in training) | official | 11.6 ± 3.6% | 7.0 ± 2.9% | 69.8 ± 3.3% | 0.165 m/s |
+| A | none | 12.9 ± 4.0% | 8.0 ± 2.6% | 71.0 ± 3.4% | 0.184 m/s |
+| Clean (no noise in training) | official | 9.6 ± 2.5% | 10.6 ± 5.1% | 93.3 ± 3.1% | 0.141 m/s |
+| Clean | none | 12.1 ± 4.9% | 10.4 ± 5.0% | 93.5 ± 2.8% | 0.160 m/s |
+
+- **The official noise protects against latency.** At 40 ms the policy trained with noise falls in 70% of episodes, the noise-free one in 93%, with the same spread over seeds.
+- Without latency the two baselines are within one standard deviation of each other. The noise is not what makes A fall at 0 ms.
+- A keeps its lower fall rate at 20 ms when the noise is turned off at evaluation, so the noise does not explain the E1 gap either.
+- Method A in the report should be described as "official noise, no latency" (it was already). The clean baseline is a weaker reference for latency studies.
+
 ## E6. Sensor noise and dropout
 
 **Needs code.** Two modules next to `corruptions/latency.py`, with tests like `tests/test_latency.py`.

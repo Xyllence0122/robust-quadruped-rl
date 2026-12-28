@@ -77,6 +77,7 @@ def main():
     parser.add_argument("--noise_scales", type=float, nargs="+", default=[0.0])
     parser.add_argument("--dropouts", type=float, nargs="+", default=[0.0])
     parser.add_argument("--no_obs_noise", action="store_true", help="turn the official observation noise off")
+    parser.add_argument("--no_push", action="store_true", help="turn the random pushes off")
     parser.add_argument("--out", type=Path, required=True)
     add_launcher_args(parser)
     args = parser.parse_args()
@@ -86,6 +87,8 @@ def main():
     env_cfg.scene.num_envs = args.num_envs
     env_cfg.seed = args.seeds[0]
     env_cfg.observations.policy.enable_corruption = not args.no_obs_noise
+    if args.no_push:
+        env_cfg.events.push_robot = None
     rows = []
     with launch_simulation(env_cfg, args):
         agent_cfg = handle_deprecated_rsl_rl_cfg(agent_cfg, check_rsl_rl_version())
@@ -108,6 +111,7 @@ def main():
                                 "checkpoint": args.checkpoint,
                                 "eval_seed": seed,
                                 "obs_noise": not args.no_obs_noise,
+                                "push": not args.no_push,
                                 "delay_steps": delay_steps,
                                 "delay_ms": round(delay_steps * env.unwrapped.step_dt * 1000),
                                 "noise_scale": noise_scale,
