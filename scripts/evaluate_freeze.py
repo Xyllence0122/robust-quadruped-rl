@@ -136,6 +136,7 @@ def main():
     args.out.parent.mkdir(parents=True, exist_ok=True)
     with launch_simulation(env_cfg, args), args.out.open("w", newline="") as f:
         agent_cfg = handle_deprecated_rsl_rl_cfg(agent_cfg, check_rsl_rl_version())
+        agent_cfg.obs_groups = {"actor": ["policy"], "critic": ["critic"]}  # as in train.py
         env = DelayedObsEnv(gym.make(args.task, cfg=env_cfg), clip_actions=agent_cfg.clip_actions)
         writer = None
         for run in args.runs:

@@ -89,9 +89,11 @@ def main():
     env_cfg.observations.policy.enable_corruption = not args.no_obs_noise
     if args.no_push:
         env_cfg.events.push_robot = None
-    rows = []
-    with launch_simulation(env_cfg, args):
+    args.out.parent.mkdir(parents=True, exist_ok=True)
+    writer = None
+    with launch_simulation(env_cfg, args), args.out.open("w", newline="") as f:
         agent_cfg = handle_deprecated_rsl_rl_cfg(agent_cfg, check_rsl_rl_version())
+        agent_cfg.obs_groups = {"actor": ["policy"], "critic": ["critic"]}  # as in train.py
         env = gym.make(args.task, cfg=env_cfg)
         env = DelayedObsEnv(env, clip_actions=agent_cfg.clip_actions)
         for run in args.runs:
@@ -120,14 +122,12 @@ def main():
                             with torch.inference_mode():
                                 row |= evaluate(env, policy, seed, delay_steps, corruption)
                             print("EVAL", row, flush=True)
-                            rows.append(row)
+                            if writer is None:
+                                writer = csv.DictWriter(f, fieldnames=row)
+                                writer.writeheader()
+                            writer.writerow(row)
+                            f.flush()  # keep finished rows if a later run fails
         env.close()
-
-    args.out.parent.mkdir(parents=True, exist_ok=True)
-    with args.out.open("w", newline="") as f:
-        writer = csv.DictWriter(f, fieldnames=rows[0])
-        writer.writeheader()
-        writer.writerows(rows)
 
 
 if __name__ == "__main__":
