@@ -12,6 +12,8 @@ Research proposal, draft of 2026-12-25. Only the first experiment (BT1) has been
 > - **Update, 2026-12-29: both points above came from policies trained for only 300 iterations.** Repeated at 1,500 iterations (3 seeds):
 >   the way of walking still changes how long the robot lasts, but no gait is best everywhere. The low body lasts 2.3 times as long as A when only the IMU freezes at 1.0 m/s, and 30% less long when everything freezes.
 >   It now costs 45% more mechanical power, so "being cautious all the time is expensive" holds again. Whether a policy can switch gaits when data goes missing is the open question (BT3).
+> - **New, 2026-12-29.** A policy that sees its last 8 actions survives frozen joint readings almost always (97-100% stay up for 5 s; A, while walking, 1%). Its own commands act as an internal estimate of the joints.
+>   Any Borrowed Time estimate has to be compared against this simple input, and the freeze protocol has to say which inputs can go stale.
 > - **To be rewritten.** The table under "Motivation" comes from under-trained policies. With 1,500 iterations (3 seeds, E2) B tracks almost as well as A (0.086 vs 0.082 m/s) and falls in 1% of episodes at 80 ms.
 >   "Robustness costs tracking" does not survive this. What survives: B needs 27% more mechanical power than A without latency, and B still falls in 96% of episodes at 160 ms, outside its training range.
 >   Action history (C1) removes the power cost and lowers the falls at 160 ms to 64%, but does not solve it either.

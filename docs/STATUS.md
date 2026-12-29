@@ -10,7 +10,7 @@ On the Ubuntu machine, in the main clone:
 ```bash
 cd ~/RL/robust-quadruped-rl
 git switch docs/lab-application && git pull
-nohup scripts/run_missing_experiments.sh bt1_1500 e6 e4 e8 > results/raw/queue4.log 2>&1 &   # drop the stages already done
+nohup scripts/run_missing_experiments.sh e6 e4 e8 > results/raw/queue4.log 2>&1 &   # drop the stages already done
 tail -f results/raw/queue4.log
 ```
 
@@ -22,7 +22,7 @@ tail -f results/raw/queue4.log
 |---|---|---|
 | `e2` | Done 2026-12-29 06:57 | 2.3 h |
 | `bt1c_1500` | Done 2026-12-29 09:50 | 2.9 h |
-| `bt1_1500` | Freeze test of A, B, C1 at 1,500 iterations | 15 min |
+| `bt1_1500` | Done 2026-12-29 09:58 | 8 min |
 | `e6` | Noise and dropout sweeps, 300 and 1,500 iterations | 1 h |
 | `e4` | Parallelism sweep, seeds 43 and 44 | 1 h |
 | `e8` | Rough terrain, seed 42 only | 3.8 h (smoke test: 4.5 s per iteration, 3 GB of GPU memory) |
@@ -42,7 +42,7 @@ After each stage: copy the CSV files to `docs/data/`, write the result into `EXP
 | E6 noise and dropout | To run | |
 | E7 mini PPO | Done | Treating the time limit as a termination breaks learning: −987 against −125 |
 | E8 rough terrain | To run | |
-| BT1a/b sensor freeze | Done at 300 iterations | A walking policy falls about 1.2 s (median) after all readings freeze |
+| BT1a/b sensor freeze | Done at 300 and 1,500 iterations | At 1,500, A, B, C1 last 2.5-2.9 s with everything frozen at 1.0 m/s. C1 is almost immune to frozen joints (action history) |
 | BT1c gaits | Done at 300 and 1,500 iterations | At 1,500 no gait is best everywhere: low body lasts 2.3 times longer with the IMU frozen, 30% less with everything frozen, and costs 45% more power. Decision rule passes in 2 of 9 conditions |
 | BT2-BT6 | Not started | |
 
@@ -51,7 +51,8 @@ After each stage: copy the CSV files to `docs/data/`, write the result into `EXP
 1. **300 iterations are not enough.** This is the most important lesson of the session. Retrained at 1,500, the main conclusions of the latency study, E3, the E1 anomaly and BT1c all changed.
 2. **Fall rate alone misleads.** A policy that stands still does not fall. Always report the velocity reached (`scripts/evaluate_directions.py`).
 3. **Standing still scores a velocity error of about 0.75 m/s** under the official commands. Use it as the reference for "does not walk".
-4. **Tolerating latency is not the same as surviving a freeze.** At 1,500 iterations B handles 80 ms well but does not outlast A when all readings freeze (1 seed).
+4. **Tolerating latency is not the same as surviving a freeze.** At 1,500 iterations B handles 80 ms well but does not outlast A when all readings freeze (3 seeds).
+5. **Inputs the controller computes itself never go stale.** With the last 8 actions as input, frozen joint readings barely matter. Every freeze experiment has to state which inputs can freeze.
 
 ## Corrections made during the session
 

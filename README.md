@@ -156,6 +156,8 @@ Survival is the mean time until the fall within the next 5 s. All policies train
 - The way of walking matters, but no gait is best everywhere. The low body lasts 2.3 times as long as A when only the IMU freezes, and 30% less long when everything freezes.
 - The low body costs 45% more mechanical power than A, more in every seed.
 - After only 300 iterations the low body looked best everywhere (4.1 s against 1.8 s) for 11% more power. That result came from under-trained policies.
+- A policy that sees its last 8 actions (C1) barely notices frozen joint readings: at 1.0 m/s it stays up for 5 s in 99.8% of cases, A in 1%.
+  Its own recent joint targets probably stand in for the missing joint positions.
 
 Details, decision rule, and caveats: [`docs/EXPERIMENT_PLAN.md`](docs/EXPERIMENT_PLAN.md). Scripts: `scripts/evaluate_freeze.py`, `scripts/analyze_freeze.py`.
 

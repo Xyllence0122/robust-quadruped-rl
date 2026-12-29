@@ -75,6 +75,34 @@ Mean survival time in the 5 s after the freeze (RMST, mean ± std over training 
 4. **Slower is not uniformly safer.** With everything frozen, A lasts longest when standing (2.5 s), but lasts longer at 1.0 m/s (1.75 s) than at 0.5 m/s (1.42 s).
 5. The formal BT1 decision needs BT1c (different gaits at the same speed). Comparing A and B does not count, because B stands still under these commands.
 
+### BT1a and BT1b repeated at 1,500 iterations (2026-12-29)
+
+Methods A, B and C1 (B + last 8 actions) trained for 1,500 iterations in E2, same protocol (stage `bt1_1500`).
+Data: `docs/data/bt1_freeze_1500.csv.gz`, `docs/data/bt1_freeze_1500_summary.csv`. Figure: `docs/figures/bt1_freeze_1500.png`.
+
+RMST (of 5 s), mean ± std over training seeds:
+
+| Frozen | Method | 0 m/s | 0.5 m/s | 1.0 m/s |
+|---|---|---|---|---|
+| All | A | 2.40 ± 0.07 s | 2.87 ± 0.29 s | 2.86 ± 0.32 s |
+| All | B | 2.70 ± 0.31 s | 3.14 ± 0.33 s | 2.64 ± 0.18 s |
+| All | C1 | 2.17 ± 0.36 s | 2.90 ± 0.55 s | 2.52 ± 0.46 s |
+| IMU | A | 2.90 ± 0.08 s | 2.16 ± 0.06 s | 1.68 ± 0.06 s |
+| IMU | B | 2.86 ± 0.61 s | 2.82 ± 0.46 s | 2.63 ± 0.35 s |
+| IMU | C1 | 2.24 ± 0.26 s | 2.42 ± 0.33 s | 2.30 ± 0.33 s |
+| Joints | A | 4.59 ± 0.30 s | 1.76 ± 0.07 s | 1.47 ± 0.06 s |
+| Joints | B | 4.76 ± 0.17 s | 3.10 ± 0.88 s | 3.33 ± 1.57 s |
+| Joints | C1 | **4.97 ± 0.02 s** | **4.93 ± 0.06 s** | **5.00 ± 0.00 s** |
+
+**Findings.**
+1. **All three now walk at the commanded speed** (B 0.48 and 1.00 m/s, C1 0.52 and 1.03 m/s), so finding 1 above no longer applies. B and C1 step faster than A (19 and 20 touchdowns per second at 1.0 m/s, against 13).
+2. **With everything frozen, the three last about equally long** (2.5-2.9 s at 1.0 m/s). Latency training does not buy survival under a full freeze.
+3. **C1 is almost immune to frozen joint readings.** It stays up for the whole 5 s in 97-100% of cases, at every speed and in every seed; A falls in 99% of cases at 0.5 and 1.0 m/s.
+   Likely reason (an interpretation, not tested): the last 8 actions are the joint targets that the PD controller tracks, so they carry most of what the frozen joint readings no longer give.
+   The protocol never freezes the action history, because the controller knows its own actions. **This is a caveat for every later BT experiment:** an input the controller computes itself cannot go stale, and a policy with such an input has an internal model that lowers the cost of losing a sensor.
+4. With the IMU frozen while walking, B and C1 last longer than A (2.6 and 2.3 s against 1.7 s at 1.0 m/s). B varies a lot between seeds with the joints frozen (1.6-4.7 s).
+5. A was evaluated in both `bt1c_1500` and `bt1_1500`. The RMST of the same checkpoints differed by 0.02 s on average and 0.09 s at most.
+
 ### Result of BT1c at 1,500 iterations (2026-12-29): the gait matters, but no gait is best everywhere
 
 The 300-iteration result below did not hold up. The same three gaits and Method A were retrained for 1,500 iterations, 3 seeds each (stage `bt1c_1500`), with the same freeze protocol.

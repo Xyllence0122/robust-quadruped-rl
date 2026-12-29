@@ -42,7 +42,7 @@ Each file is produced by a stage of `scripts/run_missing_experiments.sh`; the pr
 | `bt1_gait_cost_1500.csv` | BT1c at 1,500 iterations, power and torque at 0 and 40 ms | `bt1c_1500` |
 | `e2_latency_1500.csv` | E2, A, B and C1 at 1,500 iterations, 0-160 ms | `e2` |
 | `e2_directions_iter1500.csv` | E2, velocity reached in 8 directions | `e2` |
-| `e2_preview_freeze_s42_summary.csv` | Freeze test of A and B at 1,500 iterations, **seed 42 only** (to be replaced by `bt1_1500`) | `evaluate_freeze.py --checkpoint model_1499.pt --frozen none all` |
+| `bt1_freeze_1500.csv.gz`, `bt1_freeze_1500_summary.csv` | BT1a/b at 1,500 iterations: A, B and C1 | `bt1_1500`, then `scripts/analyze_freeze.py` |
 
 Note: in `bt1_freeze_ab.csv.gz`, falls later than 5 s after the freeze are still marked as events, because the rollout ran on until the last robot's horizon.
 `analyze_freeze.py` censors them at 5 s. Use the script or the summary, not the raw `event` column.
