@@ -12,7 +12,7 @@ Time estimates scale the measured 3.4 min for 300 iterations with 4,096 robots; 
 | E3 | History and action-history policy (Method C) | Done at 300 iterations; C1 also at 1,500 (E2) |
 | E4 | Parallelism sweep with 3 seeds | To run; plot script ready |
 | E5 | Truly clean baseline (no observation noise) | Done |
-| E6 | Sensor noise and dropout | To run; code ready |
+| E6 | Sensor noise and dropout | Done: latency training also protects against noise and dropout; action history most |
 | E7 | Mini PPO ablations and evaluation script | Done |
 | E8 | Rough terrain | To run; config and stage written but never tested |
 
@@ -210,6 +210,35 @@ Data: `docs/data/e5_eval_official_noise.csv`, `docs/data/e5_eval_no_noise.csv`. 
 **Needs code.** Two modules next to `corruptions/latency.py`, with tests like `tests/test_latency.py`.
 Added noise must be defined relative to the official noise that is already present. Decide first whether base linear velocity may be dropped, since it cannot be measured directly on a real robot.
 **Done when.** Each corruption is swept alone before any combination.
+
+**Result (2026-12-29): Done.** Stage `e6`, the 15 policies of E3 (300 iterations) and the 9 of E2 (1,500 iterations), 1 evaluation seed with 1,024 episodes per policy and level.
+*Noise* is extra uniform noise per observation term, in multiples of that term's official noise range, on top of the official noise.
+*Dropout* loses the IMU group (base linear and angular velocity, gravity) and the joint group (positions, velocities) independently, each with probability *p* per control step; the last reading is kept.
+Base linear velocity is dropped together with the IMU, because a real robot estimates it from the IMU and the legs. No policy was trained with extra noise or dropout.
+Data: `docs/data/e6_noise_1500.csv`, `docs/data/e6_dropout_1500.csv`, `docs/data/e6_noise_300.csv`, `docs/data/e6_dropout_300.csv`.
+
+1,500 iterations, fall rate (mean ± std over training seeds) and velocity error in m/s:
+
+| Extra noise | A | B | C1 |
+|---|---|---|---|
+| 0 | 0.8%, 0.082 | 0.4%, 0.085 | 0.5%, 0.086 |
+| 2x | 0.5%, 0.101 | 0.4%, 0.104 | 0.5%, 0.098 |
+| 4x | 18.2 ± 6.9%, 0.203 | 3.2 ± 1.2%, 0.172 | **1.1 ± 0.3%, 0.134** |
+| 8x | 99.8%, 0.675 | 90.6 ± 2.2%, 0.517 | **64.5 ± 10.2%, 0.348** |
+
+| Dropout | A | B | C1 |
+|---|---|---|---|
+| 25% | 0.9%, 0.092 | 0.4%, 0.090 | 0.4%, 0.088 |
+| 50% | 36.8 ± 4.5%, 0.197 | 0.8 ± 0.2%, 0.102 | 0.7 ± 0.5%, 0.094 |
+| 75% | 100%, 0.606 | 45.8 ± 9.3%, 0.231 | **17.1 ± 3.0%, 0.152** |
+| 90% | 100%, 0.751 | 99.5%, 0.567 | 99.2%, 0.475 |
+
+- **Latency training also protects against corruptions it never saw.** With the last reading kept, dropout is a random delay: a reading is on average 1 step (20 ms) old at 50%, 3 steps (60 ms) at 75%, and 9 steps (180 ms) at 90%, with a long tail.
+  B handles 50% dropout as well as no dropout; A falls in 37% of episodes.
+- **Action history helps most when the input is worst.** At 75% dropout C1 falls in 14-19% of episodes against 40-57% for B, and at 8x noise in 57-76% against 88-93%, lower in every seed.
+- At 90% dropout every policy falls.
+- At 300 iterations the latency-trained policies stand still, so their fall rates are not comparable with A (see E3). A alone: 36.5% falls at 4x noise and 66.1% at 50% dropout, against 18.2% and 36.8% at 1,500 iterations.
+- One evaluation seed per level; repeating a condition changed fall rates by about 1 percentage point in E1.
 
 ## E7. Mini PPO
 

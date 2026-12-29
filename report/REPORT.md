@@ -2,7 +2,7 @@
 
 **Status: draft.** 3 training seeds for the latency study, 1 for the parallelism sweep, flat terrain, simulation only.
 Items marked **TODO** have no data yet and link to [`EXPERIMENT_GAPS.md`](../docs/EXPERIMENT_GAPS.md).
-Revised on 2026-12-29 after experiments E1, E2, E3, E5 and E7. The first draft, based on 300 training iterations, read a trade-off into results that came from under-training.
+Revised on 2026-12-29 after experiments E1, E2, E3, E5, E6 and E7. The first draft, based on 300 training iterations, read a trade-off into results that came from under-training.
 
 ## Abstract
 
@@ -62,6 +62,17 @@ Velocity error in m/s. Mechanical power without latency: A 47 ± 1 W, B 60 ± 7 
 - B needs more mechanical power than A without latency, in every seed (+10% to +41%). C1 does not.
 - Neither B nor C1 extrapolates to 160 ms. C1 falls less often than B there in every seed, by 20 to 45 percentage points.
 - All nine policies walk in every direction, at 92-105% of the commanded speed.
+
+**Noise and dropout, never seen in training** (1 evaluation seed). Fall rate:
+
+| Corruption | A | B | C1 |
+|---|---|---|---|
+| Extra noise, 4x the official range | 18.2 ± 6.9% | 3.2 ± 1.2% | 1.1 ± 0.3% |
+| Extra noise, 8x | 99.8% | 90.6 ± 2.2% | 64.5 ± 10.2% |
+| Dropout 50% per step and sensor group | 36.8 ± 4.5% | 0.8 ± 0.2% | 0.7 ± 0.5% |
+| Dropout 75% | 100% | 45.8 ± 9.3% | 17.1 ± 3.0% |
+
+When a lost reading is replaced by the last one, dropout is a random delay (on average 60 ms at 75%), so latency training carries over. Action history helps most at the hardest levels, in every seed.
 
 ### 4.2 The same comparison after 300 iterations
 
@@ -129,7 +140,7 @@ Evaluated with the deterministic policy on 20 fixed episodes, the default settin
 
 ## 7. Next steps
 
-1. Sweep sensor noise and dropout (E6) and repeat the parallelism sweep with 3 seeds (E4).
+1. Repeat the parallelism sweep with 3 seeds (E4).
 2. Repeat the latency study on rough terrain (E8).
 3. Find out what B does differently to use more power: gait frequency, stance width, joint stiffness.
 4. Validate on a real quadruped, starting by measuring its actual sensor-to-action latency. **This needs hardware access.**

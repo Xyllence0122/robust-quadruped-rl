@@ -40,7 +40,7 @@ configuration, where the actor and critic share one observation group.
 The official task adds uniform observation noise by default, and this project currently leaves it on for the actor and
 the critic, in every method except the noise-free baseline (E5). "Without latency" therefore does not mean noise-free.
 
-### Corruption types (all implemented; noise and dropout not evaluated yet)
+### Corruption types (all implemented and evaluated)
 
 | Corruption | Model | Evaluation levels |
 |---|---|---|
@@ -70,11 +70,11 @@ Robustness is judged by velocity-tracking error, fall rate, and episode length, 
 | From-scratch PPO (`mini_ppo/`) on Pendulum-v1 | Done: training, deterministic evaluation, and ablations of reward normalization, value clipping, and truncation (E7) |
 | Scaled-down reproduction of Rudin et al. (2021): number of parallel robots | Done, first pass (1 training seed) |
 | Official Go2 flat baseline (3 seeds) | Trained; documentation of observations, actions, and rewards still to write |
-| Observation corruption framework | Latency, noise, dropout, freeze, and history implemented and unit-tested; noise and dropout sweeps not run yet (E6) |
+| Observation corruption framework | Latency, noise, dropout, freeze, and history implemented, unit-tested, and evaluated (E6) |
 | Latency experiment: Methods A, B, C (3 seeds) | Done at 300 and 1,500 iterations; at 300 the latency-trained policies were under-trained (E2) |
 | Literature survey | First pass done ([`docs/PAPER_NOTES.md`](docs/PAPER_NOTES.md)) |
 | Report | Draft ([`report/REPORT.md`](report/REPORT.md)) |
-| Missing experiments | E0, E1, E2, E3, E5, E7 done; E4, E6, E8 to run ([`docs/EXPERIMENT_GAPS.md`](docs/EXPERIMENT_GAPS.md)) |
+| Missing experiments | E0, E1, E2, E3, E5, E6, E7 done; E4, E8 to run ([`docs/EXPERIMENT_GAPS.md`](docs/EXPERIMENT_GAPS.md)) |
 | Next topic: *Schrödinger's Dog: Walking on Borrowed Time* | First experiment (BT1) done at 300 and 1,500 iterations: the way of walking changes how long the robot lasts without sensor data, but no single gait is best ([proposal](docs/PROPOSAL.md), [experiment plan](docs/EXPERIMENT_PLAN.md), [related work](docs/RELATED_WORK.md)) |
 
 ## Preliminary results
@@ -125,6 +125,7 @@ Single training seed: treat as a first pass. Scripts: `scripts/run_parallelism_s
 - Inside its training range B almost never falls and tracks almost as well as A. The price is mechanical power without latency: 60 W against 47 W, higher in every seed.
 - Outside the range, at 160 ms, both fail, but C1 falls in 64% of episodes instead of 96%, and needs no extra power.
 - All nine policies walk in all 8 directions at 92-105% of the commanded speed.
+- Latency training also protects against extra sensor noise and dropout that no policy was trained on. At 75% dropout A always falls, B in 46% and C1 in 17% of episodes (E6).
 
 ![Methods A, B and C1 under observation latency after 1,500 iterations](docs/figures/latency_1500.png)
 

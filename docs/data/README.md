@@ -41,6 +41,8 @@ Each file is produced by a stage of `scripts/run_missing_experiments.sh`; the pr
 | `bt1_freeze_gait_1500.csv.gz`, `bt1_freeze_gait_1500_summary.csv`, `bt1_freeze_gait_1500_decision.csv` | BT1c at 1,500 iterations, Method A included | `bt1c_1500`, then `scripts/analyze_freeze.py` |
 | `bt1_gait_cost_1500.csv` | BT1c at 1,500 iterations, power and torque at 0 and 40 ms | `bt1c_1500` |
 | `e2_latency_1500.csv` | E2, A, B and C1 at 1,500 iterations, 0-160 ms | `e2` |
+| `e6_noise_1500.csv`, `e6_dropout_1500.csv` | E6, A, B and C1 at 1,500 iterations | `e6` |
+| `e6_noise_300.csv`, `e6_dropout_300.csv` | E6, A, B and C1-C3 at 300 iterations | `e6` |
 | `e2_directions_iter1500.csv` | E2, velocity reached in 8 directions | `e2` |
 | `bt1_freeze_1500.csv.gz`, `bt1_freeze_1500_summary.csv` | BT1a/b at 1,500 iterations: A, B and C1 | `bt1_1500`, then `scripts/analyze_freeze.py` |
 

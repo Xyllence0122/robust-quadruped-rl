@@ -10,7 +10,7 @@ On the Ubuntu machine, in the main clone:
 ```bash
 cd ~/RL/robust-quadruped-rl
 git switch docs/lab-application && git pull
-nohup scripts/run_missing_experiments.sh e6 e4 e8 > results/raw/queue4.log 2>&1 &   # drop the stages already done
+nohup scripts/run_missing_experiments.sh e4 e8 > results/raw/queue4.log 2>&1 &   # drop the stages already done
 tail -f results/raw/queue4.log
 ```
 
@@ -23,7 +23,7 @@ tail -f results/raw/queue4.log
 | `e2` | Done 2026-12-29 06:57 | 2.3 h |
 | `bt1c_1500` | Done 2026-12-29 09:50 | 2.9 h |
 | `bt1_1500` | Done 2026-12-29 09:58 | 8 min |
-| `e6` | Noise and dropout sweeps, 300 and 1,500 iterations | 1 h |
+| `e6` | Done 2026-12-29 10:30 | 32 min |
 | `e4` | Parallelism sweep, seeds 43 and 44 | 1 h |
 | `e8` | Rough terrain, seed 42 only | 3.8 h (smoke test: 4.5 s per iteration, 3 GB of GPU memory) |
 
@@ -39,7 +39,7 @@ After each stage: copy the CSV files to `docs/data/`, write the result into `EXP
 | E3 history | Done at 300 iterations | Action history helps in part; C2 and C3 stand still |
 | E4 parallelism, 3 seeds | To run | |
 | E5 noise-free baseline | Done | The official noise protects against latency: 70% against 93% falls at 40 ms |
-| E6 noise and dropout | To run | |
+| E6 noise and dropout | Done | Latency training also protects against noise and dropout never seen in training. At 75% dropout: A 100%, B 46%, C1 17% falls |
 | E7 mini PPO | Done | Treating the time limit as a termination breaks learning: −987 against −125 |
 | E8 rough terrain | To run | |
 | BT1a/b sensor freeze | Done at 300 and 1,500 iterations | At 1,500, A, B, C1 last 2.5-2.9 s with everything frozen at 1.0 m/s. C1 is almost immune to frozen joints (action history) |
