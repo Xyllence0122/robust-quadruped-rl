@@ -75,7 +75,7 @@ Robustness is judged by velocity-tracking error, fall rate, and episode length, 
 | Literature survey | First pass done ([`docs/PAPER_NOTES.md`](docs/PAPER_NOTES.md)) |
 | Report | Draft ([`report/REPORT.md`](report/REPORT.md)) |
 | Missing experiments | E0, E1, E2, E3, E5, E7 done; E4, E6, E8 to run ([`docs/EXPERIMENT_GAPS.md`](docs/EXPERIMENT_GAPS.md)) |
-| Next topic: *Schrödinger's Dog: Walking on Borrowed Time* | First experiment (BT1) done at 300 iterations: the way of walking changes how long the robot lasts without sensor data; to be repeated with longer training ([proposal](docs/PROPOSAL.md), [experiment plan](docs/EXPERIMENT_PLAN.md), [related work](docs/RELATED_WORK.md)) |
+| Next topic: *Schrödinger's Dog: Walking on Borrowed Time* | First experiment (BT1) done at 300 and 1,500 iterations: the way of walking changes how long the robot lasts without sensor data, but no single gait is best ([proposal](docs/PROPOSAL.md), [experiment plan](docs/EXPERIMENT_PLAN.md), [related work](docs/RELATED_WORK.md)) |
 
 ## Preliminary results
 
@@ -143,22 +143,23 @@ The same collapse at 40 ms appears for policies trained without latency regardle
 
 ### Sensor freeze: does the way of walking matter? (BT1, 3 training seeds, 1,024 robots per condition)
 
-Robots walk forward at 1.0 m/s, then all sensor readings freeze at a random time while the policy keeps running.
-Survival is the mean time until the fall within the next 5 s.
+Robots walk forward at 1.0 m/s, then sensor readings freeze at a random time while the policy keeps running.
+Survival is the mean time until the fall within the next 5 s. All policies trained for 1,500 iterations.
 
-| Gait | Speed walked | Body height | Survival after the freeze | Fell within 5 s | Fall rate, normal evaluation | Mechanical power |
-|---|---|---|---|---|---|---|
-| A (official rewards) | 0.99 m/s | 0.34 m | 1.75 ± 0.29 s | 87% | 11.8% | 84 W |
-| Low body | 1.01 m/s | 0.25 m | **4.14 ± 0.43 s** | **25%** | **2.3%** | 93 W |
-| Long steps | 1.08 m/s | 0.35 m | 1.87 ± 0.03 s | 86% | 5.4% | 78 W |
-| Short steps | 0.98 m/s | 0.35 m | 1.58 ± 0.12 s | 92% | 10.2% | 83 W |
+| Gait | Body height | Survival, all frozen | Survival, IMU frozen | Fall rate at 40 ms latency | Mechanical power |
+|---|---|---|---|---|---|
+| A (official rewards) | 0.38 m | **2.85 ± 0.28 s** | 1.70 ± 0.06 s | 71% | **47 W** |
+| Low body | 0.29 m | 2.02 ± 0.57 s | **3.97 ± 0.92 s** | **24%** | 69 W |
+| Long steps | 0.38 m | 2.68 ± 0.26 s | 2.00 ± 0.07 s | 79% | 49 W |
+| Short steps | 0.38 m | 2.84 ± 0.24 s | 1.69 ± 0.08 s | 82% | 50 W |
 
-At the same speed, a low-body gait lasts more than twice as long as the others, for about 11% more mechanical power than A.
-**These policies were trained for only 300 iterations.** With 1,500 iterations (1 seed), A lasts 3.2 s and needs only 47 W, so both the advantage and the low cost of the low body
-are likely smaller than this table suggests. The gaits will be retrained before drawing a conclusion.
+- The way of walking matters, but no gait is best everywhere. The low body lasts 2.3 times as long as A when only the IMU freezes, and 30% less long when everything freezes.
+- The low body costs 45% more mechanical power than A, more in every seed.
+- After only 300 iterations the low body looked best everywhere (4.1 s against 1.8 s) for 11% more power. That result came from under-trained policies.
+
 Details, decision rule, and caveats: [`docs/EXPERIMENT_PLAN.md`](docs/EXPERIMENT_PLAN.md). Scripts: `scripts/evaluate_freeze.py`, `scripts/analyze_freeze.py`.
 
-![Survival after sensor readings freeze](docs/figures/bt1_freeze_gait.png)
+![Survival after sensor readings freeze, 1,500 iterations](docs/figures/bt1_freeze_gait_1500.png)
 
 ## Setup
 

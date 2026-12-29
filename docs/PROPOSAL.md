@@ -2,14 +2,16 @@
 
 **When sensor data is asynchronous, late, or missing, how long can a quadruped keep walking safely?**
 
-Research proposal, draft of 2026-12-25. Only the first experiment (BT1) has been run; the text below is the original draft.
+Research proposal, draft of 2026-12-25. Only the first experiment (BT1) has been run; the text below the update notes is the original draft.
 
 > **Update, 2026-12-28, after BT1** (details in [`EXPERIMENT_PLAN.md`](EXPERIMENT_PLAN.md)):
 >
 > - **Supported.** The way of walking changes how long the robot lasts: at 1.0 m/s with all readings frozen, a low-body gait lasts 4.1 s of 5 s, the official gait 1.8 s.
 > - **Weakened.** "Being cautious all the time is expensive" does not hold on flat ground. The low-body gait falls less and tracks better with fresh data, for about 11% more mechanical power.
 >   "Always walk low" has to be added to the BT3 baselines, and the case for *switching* gaits has to come from settings where a low body is costly (rough terrain, obstacles, payload).
-> - **Both points above are provisional.** They come from policies trained for 300 iterations. With 1,500 iterations (1 seed so far) A lasts longer and uses about half the power, which shrinks the low-body advantage and makes its cost larger. BT1c is to be repeated.
+> - **Update, 2026-12-29: both points above came from policies trained for only 300 iterations.** Repeated at 1,500 iterations (3 seeds):
+>   the way of walking still changes how long the robot lasts, but no gait is best everywhere. The low body lasts 2.3 times as long as A when only the IMU freezes at 1.0 m/s, and 30% less long when everything freezes.
+>   It now costs 45% more mechanical power, so "being cautious all the time is expensive" holds again. Whether a policy can switch gaits when data goes missing is the open question (BT3).
 > - **To be rewritten.** The table under "Motivation" comes from under-trained policies. With 1,500 iterations (3 seeds, E2) B tracks almost as well as A (0.086 vs 0.082 m/s) and falls in 1% of episodes at 80 ms.
 >   "Robustness costs tracking" does not survive this. What survives: B needs 27% more mechanical power than A without latency, and B still falls in 96% of episodes at 160 ms, outside its training range.
 >   Action history (C1) removes the power cost and lowers the falls at 160 ms to 64%, but does not solve it either.

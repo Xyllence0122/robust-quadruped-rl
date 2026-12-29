@@ -10,19 +10,18 @@ On the Ubuntu machine, in the main clone:
 ```bash
 cd ~/RL/robust-quadruped-rl
 git switch docs/lab-application && git pull
-nohup scripts/run_missing_experiments.sh bt1c_1500 bt1_1500 e6 e4 e8 > results/raw/queue4.log 2>&1 &   # drop the stages already done
+nohup scripts/run_missing_experiments.sh bt1_1500 e6 e4 e8 > results/raw/queue4.log 2>&1 &   # drop the stages already done
 tail -f results/raw/queue4.log
 ```
 
 - Training runs that already finished are skipped, for example all 9 runs of `e2`. A half-finished run is deleted and started again.
 - Jobs run one after another. The machine must stay on and must not suspend.
-- If time is short, run only `bt1c_1500`. It decides whether BT1 holds.
 - A finished stage is not skipped as a whole: its training runs are skipped, its evaluation runs again.
 
 | Stage | What | Rough time |
 |---|---|---|
 | `e2` | Done 2026-12-29 06:57 | 2.3 h |
-| `bt1c_1500` | 3 gaits x 3 seeds at 1,500 iterations, freeze test, power | 3.5 h |
+| `bt1c_1500` | Done 2026-12-29 09:50 | 2.9 h |
 | `bt1_1500` | Freeze test of A, B, C1 at 1,500 iterations | 15 min |
 | `e6` | Noise and dropout sweeps, 300 and 1,500 iterations | 1 h |
 | `e4` | Parallelism sweep, seeds 43 and 44 | 1 h |
@@ -44,12 +43,12 @@ After each stage: copy the CSV files to `docs/data/`, write the result into `EXP
 | E7 mini PPO | Done | Treating the time limit as a termination breaks learning: −987 against −125 |
 | E8 rough terrain | To run | |
 | BT1a/b sensor freeze | Done at 300 iterations | A walking policy falls about 1.2 s (median) after all readings freeze |
-| BT1c gaits | Done at 300 iterations, **to be repeated** | Low body lasts 2-3 times longer, but the comparison policies were not converged |
+| BT1c gaits | Done at 300 and 1,500 iterations | At 1,500 no gait is best everywhere: low body lasts 2.3 times longer with the IMU frozen, 30% less with everything frozen, and costs 45% more power. Decision rule passes in 2 of 9 conditions |
 | BT2-BT6 | Not started | |
 
 ## What changed in our understanding
 
-1. **300 iterations are not enough.** This is the most important lesson of the session. It affects the latency study, E3, and BT1c.
+1. **300 iterations are not enough.** This is the most important lesson of the session. Retrained at 1,500, the main conclusions of the latency study, E3, the E1 anomaly and BT1c all changed.
 2. **Fall rate alone misleads.** A policy that stands still does not fall. Always report the velocity reached (`scripts/evaluate_directions.py`).
 3. **Standing still scores a velocity error of about 0.75 m/s** under the official commands. Use it as the reference for "does not walk".
 4. **Tolerating latency is not the same as surviving a freeze.** At 1,500 iterations B handles 80 ms well but does not outlast A when all readings freeze (1 seed).
@@ -64,8 +63,8 @@ After each stage: copy the CSV files to `docs/data/`, write the result into `EXP
 ## Open questions for the next session
 
 1. Answered (E2): seeds 43 and 44 confirm that B matches A at 1,500 iterations. The report is rewritten around it.
-2. Does the low-body gait still last at least 1.5 times longer than the worst gait when all gaits are converged, and what does it really cost?
-3. If always walking low stays nearly free on flat ground, where does switching gaits pay off? Rough terrain (E8) is the first candidate.
+2. Answered (BT1c at 1,500): only in 2 of 9 conditions, and it costs 45% more power. Which gait is best depends on which readings are missing.
+3. Always walking low is not free (45% more power) and fails under a full freeze at speed. Can a policy switch gaits according to which readings are missing (BT3)?
 4. Judge the proposal (is it reasonable, is it enough for a paper) only after 1 and 2.
 
 ## Reproducibility record

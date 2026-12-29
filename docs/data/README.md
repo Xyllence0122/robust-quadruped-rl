@@ -38,6 +38,8 @@ Each file is produced by a stage of `scripts/run_missing_experiments.sh`; the pr
 | `bt1_freeze_gait.csv.gz`, `bt1_freeze_gait_summary.csv`, `bt1_freeze_gait_decision.csv` | BT1c | `bt1c`, then `scripts/analyze_freeze.py` with the Method A rows of `bt1_freeze_ab` added |
 | `bt1_gait_cost_latency.csv` | BT1c, gait variants at 0-40 ms | `evaluate_checkpoints.py --delay_steps 0 1 2 --seeds 1000` |
 | `bt1_gait_cost_power.csv` | BT1c, power and torque | `evaluate_checkpoints.py --delay_steps 0 --seeds 1000 1001 1002` |
+| `bt1_freeze_gait_1500.csv.gz`, `bt1_freeze_gait_1500_summary.csv`, `bt1_freeze_gait_1500_decision.csv` | BT1c at 1,500 iterations, Method A included | `bt1c_1500`, then `scripts/analyze_freeze.py` |
+| `bt1_gait_cost_1500.csv` | BT1c at 1,500 iterations, power and torque at 0 and 40 ms | `bt1c_1500` |
 | `e2_latency_1500.csv` | E2, A, B and C1 at 1,500 iterations, 0-160 ms | `e2` |
 | `e2_directions_iter1500.csv` | E2, velocity reached in 8 directions | `e2` |
 | `e2_preview_freeze_s42_summary.csv` | Freeze test of A and B at 1,500 iterations, **seed 42 only** (to be replaced by `bt1_1500`) | `evaluate_freeze.py --checkpoint model_1499.pt --frozen none all` |
