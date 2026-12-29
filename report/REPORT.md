@@ -1,12 +1,12 @@
 # Observation Latency in Learned Quadruped Locomotion: A Simulation Study
 
-**Status: draft.** 3 training seeds throughout, flat terrain, simulation only.
+**Status: draft.** 3 training seeds on flat terrain, 1 on rough terrain (Section 4.6), simulation only.
 Items marked **TODO** have no data yet and link to [`EXPERIMENT_GAPS.md`](../docs/EXPERIMENT_GAPS.md).
-Revised on 2026-12-29 after experiments E1-E7. The first draft, based on 300 training iterations, read a trade-off into results that came from under-training.
+Revised on 2026-12-29 after experiments E1-E8. The first draft, based on 300 training iterations, read a trade-off into results that came from under-training.
 
 ## Abstract
 
-Locomotion policies are often trained with immediate sensor readings, while real robots act on delayed ones. We measure how observation latency affects a PPO velocity-tracking policy for the Unitree Go2 in Isaac Lab. Policies trained without latency for 1,500 iterations fall in 70% of episodes at 40 ms and in all at 80 ms. Randomizing latency between 0 and 80 ms during training keeps the fall rate near 1% up to 80 ms, and tracks almost as well as the policy trained without latency when there is no delay (0.086 vs 0.082 m/s). The cost is 27% more mechanical power. Neither policy handles 160 ms, outside the training range. Adding the last 8 actions to the input removes the power cost and lowers the fall rate at 160 ms from 96% to 64%. After only 300 iterations, the same comparison suggested that robustness costs tracking accuracy. The latency-trained policies were under-trained: they barely walked, and their low fall rate came from standing still. Robustness has to be measured together with the velocity reached, and with a training budget long enough for every method.
+Locomotion policies are often trained with immediate sensor readings, while real robots act on delayed ones. We measure how observation latency affects a PPO velocity-tracking policy for the Unitree Go2 in Isaac Lab. Policies trained without latency for 1,500 iterations fall in 70% of episodes at 40 ms and in all at 80 ms. Randomizing latency between 0 and 80 ms during training keeps the fall rate near 1% up to 80 ms, and tracks almost as well as the policy trained without latency when there is no delay (0.086 vs 0.082 m/s). The cost is 27% more mechanical power. Neither policy handles 160 ms, outside the training range. Adding the last 8 actions to the input removes the power cost and lowers the fall rate at 160 ms from 96% to 64%. After only 300 iterations, the same comparison suggested that robustness costs tracking accuracy. The latency-trained policies were under-trained: they barely walked, and their low fall rate came from standing still. On rough terrain (one training seed) the falls follow the same pattern, but the latency-trained policy still tracks worse without delay after 1,500 iterations, and its training curve was still rising. Robustness has to be measured together with the velocity reached, and with a training budget long enough for every method.
 
 ## 1. Introduction
 
@@ -116,6 +116,25 @@ Performance drops once each robot collects 12 steps or fewer, consistent with th
 On Pendulum-v1 (3 seeds), reward normalization raises the final return from −674 ± 208 to −163 ± 4. With raw rewards the critic barely learns.
 Evaluated with the deterministic policy on 20 fixed episodes, the default setting reaches −125 ± 4. Treating the 200-step time limit as a termination lowers this to −987 ± 180.
 
+### 4.6 Rough terrain (one training seed)
+
+`Isaac-Velocity-Rough-UnitreeGo2`: stairs, slopes, boxes and random roughness, and a height scan in the input, which is delayed together with the other readings.
+A and B, seed 42, 1,500 iterations. Both are evaluated on the same terrain patches, difficulty levels 0-5 of 0-9, 1,024 episodes per condition.
+
+| Latency | A: falls | B: falls | A: velocity error (m/s) | B: velocity error (m/s) |
+|---|---|---|---|---|
+| 0 ms | 1.1% | 0.4% | 0.110 | 0.192 |
+| 40 ms | 76.3% | 0.1% | 0.407 | 0.176 |
+| 80 ms | 100% | 1.3% | 0.731 | 0.214 |
+| 160 ms | 100% | 98.1% | 0.803 | 0.627 |
+
+![Methods A and B under latency on rough terrain](../docs/figures/rough_latency.png)
+
+- The falls follow the flat-terrain pattern: A fails between 20 and 40 ms, B holds up to 80 ms and fails at 160 ms.
+- Without delay B tracks worse (0.192 against 0.110 m/s) and uses more power (72 W against 62 W). On flat ground, all six A and B policies lay between 0.079 and 0.088 m/s.
+- B's terrain curriculum level averaged 4.8 over iterations 1,200-1,349 and 5.2 over the last 150; A's had stayed near 5.9 since iteration 750.
+  B is probably under-trained here, as it was on flat ground at 300 iterations. This is inferred from the training curves and not yet tested.
+
 ## 5. Discussion
 
 **Why did B track poorly after 300 iterations?** Two explanations were open:
@@ -125,11 +144,11 @@ Evaluated with the deterministic policy on 20 fixed episodes, the default settin
 
 **Measuring robustness.** A policy that stands still rarely falls. Fall rate has to be reported together with the velocity actually reached.
 
-**Training budget.** The official 300 iterations are enough for A but not for the latency-trained policies. Comparing methods at one fixed, short budget favours the easiest problem.
+**Training budget.** The official 300 iterations are enough for A but not for the latency-trained policies. Comparing methods at one fixed, short budget favours the easiest problem. Rough terrain repeats this at a larger scale: 1,500 iterations bring A to a plateau, while B is still climbing the terrain curriculum.
 
 ## 6. Limitations
 
-- Simulation only, flat terrain, one robot model.
+- Simulation only, one robot model. Rough terrain has one training seed, and only difficulty levels 0-5 were evaluated.
 - Observation latency only. Actuator delay, jitter, and packet loss are not modeled.
 - 1,500 iterations is one longer budget, not a convergence test. C2 and C3 were not retrained, and Sections 4.3 and 4.4 still use 300 iterations.
 - Latency is constant within an episode and a multiple of 20 ms.
@@ -140,7 +159,7 @@ Evaluated with the deterministic policy on 20 fixed episodes, the default settin
 
 ## 7. Next steps
 
-1. Repeat the latency study on rough terrain (E8).
+1. Train B on rough terrain for longer (for example 3,000 iterations) and with two more seeds, to test whether its tracking gap is under-training (E8).
 2. Find out what B does differently to use more power: gait frequency, stance width, joint stiffness.
 3. Validate on a real quadruped, starting by measuring its actual sensor-to-action latency. **This needs hardware access.**
 

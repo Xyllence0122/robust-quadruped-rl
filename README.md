@@ -1,7 +1,7 @@
 # Robust Quadruped Locomotion under Observation Corruptions
 
 > **Status: work in progress.** A from-scratch PPO, a scaled-down reproduction of Rudin et al. (2021), a first
-> latency study, and the first sensor-freeze experiment are done. All results below are **preliminary** (few seeds, flat terrain only).
+> latency study, and the first sensor-freeze experiment are done. All results below are **preliminary** (few seeds; flat terrain, plus one training seed on rough terrain).
 > Where the work stopped and how to resume it: [`docs/STATUS.md`](docs/STATUS.md).
 > This README separates what is **done** from what is **planned**.
 
@@ -74,7 +74,7 @@ Robustness is judged by velocity-tracking error, fall rate, and episode length, 
 | Latency experiment: Methods A, B, C (3 seeds) | Done at 300 and 1,500 iterations; at 300 the latency-trained policies were under-trained (E2) |
 | Literature survey | First pass done ([`docs/PAPER_NOTES.md`](docs/PAPER_NOTES.md)) |
 | Report | Draft ([`report/REPORT.md`](report/REPORT.md)) |
-| Missing experiments | E0-E7 done; E8 to run ([`docs/EXPERIMENT_GAPS.md`](docs/EXPERIMENT_GAPS.md)) |
+| Missing experiments | E0-E8 done ([`docs/EXPERIMENT_GAPS.md`](docs/EXPERIMENT_GAPS.md)) |
 | Next topic: *Schrödinger's Dog: Walking on Borrowed Time* | First experiment (BT1) done at 300 and 1,500 iterations: the way of walking changes how long the robot lasts without sensor data, but no single gait is best ([proposal](docs/PROPOSAL.md), [experiment plan](docs/EXPERIMENT_PLAN.md), [related work](docs/RELATED_WORK.md)) |
 
 ## Preliminary results
@@ -141,6 +141,26 @@ The same collapse at 40 ms appears for policies trained without latency regardle
 (1 training seed each, `scripts/plot_latency.py`):
 
 ![Latency evaluation of the parallelism-sweep policies](docs/figures/latency.png)
+
+### Observation latency on rough terrain (E8, 1 training seed, 1,024 evaluation episodes)
+
+| Latency at evaluation | A: fall rate | B: fall rate | A: velocity error | B: velocity error |
+|---|---|---|---|---|
+| 0 ms | 1.1% | 0.4% | **0.110** | 0.192 |
+| 20 ms | 2.1% | 0.2% | 0.140 | 0.172 |
+| 40 ms | 76.3% | **0.1%** | 0.407 | 0.176 |
+| 80 ms | 100% | **1.3%** | 0.731 | 0.214 |
+| 160 ms (unseen in training) | 100% | 98.1% | 0.803 | 0.627 |
+
+Same methods A and B on `Isaac-Velocity-Rough-UnitreeGo2` (stairs, slopes, boxes and random roughness; the input adds a height scan, which is delayed too),
+1,500 iterations, training seed 42. Both policies are evaluated on the same terrain patches, difficulty levels 0-5 of 0-9.
+
+- The falls look as on flat ground: A collapses at 40 ms, B holds up to 80 ms and fails at 160 ms.
+- Without delay B tracks worse than A (0.19 against 0.11 m/s) and uses more power (72 W against 62 W). On flat ground that gap had closed by 1,500 iterations; here it has not.
+- B was still improving when training stopped: its terrain curriculum level averaged 4.8 over iterations 1,200-1,349 and 5.2 over the last 150, while A's has stayed between 5.9 and 6.0 since iteration 750.
+  The tracking gap is therefore probably under-training again, as on flat ground at 300 iterations. A longer run and more seeds would test this; neither has been run.
+
+![Methods A and B under observation latency on rough terrain](docs/figures/rough_latency.png)
 
 ### Sensor freeze: does the way of walking matter? (BT1, 3 training seeds, 1,024 robots per condition)
 

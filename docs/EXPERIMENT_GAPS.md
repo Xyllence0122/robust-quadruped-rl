@@ -14,7 +14,7 @@ Time estimates scale the measured 3.4 min for 300 iterations with 4,096 robots; 
 | E5 | Truly clean baseline (no observation noise) | Done |
 | E6 | Sensor noise and dropout | Done: latency training also protects against noise and dropout; action history most |
 | E7 | Mini PPO ablations and evaluation script | Done |
-| E8 | Rough terrain | To run; config and stage written but never tested |
+| E8 | Rough terrain | Done (1 training seed): falls as on flat ground; B tracks worse without delay and was still improving |
 
 Resume everything that is left with one command, see [`STATUS.md`](STATUS.md).
 
@@ -276,6 +276,36 @@ The deterministic returns are better than the training returns in `progress.csv`
 ## E8. Rough terrain
 
 Only after E1-E3. Registered task: `Isaac-Velocity-Rough-UnitreeGo2`. The latency wrapper has not been tested with height-scan observations.
+
+**Result (2026-12-29): Done, one training seed.** Stage `e8`: `configs/rough_baseline.yaml` and `configs/rough_randomized_latency.yaml`, seed 42, 1,500 iterations, 4,096 robots.
+Training took 97 and 98 minutes (3.8-5.0 s per iteration, about 3 GB of GPU memory). A 30-iteration smoke test ran first.
+The height scan is delayed together with the other sensor readings: `DelayedObsEnv` leaves only `velocity_commands` and `actions` undelayed.
+Evaluation uses the training configuration (`play_mode=False`): each robot starts on a random difficulty level from 0 to 5 of 0-9, one episode per robot,
+and the same evaluation seed gives both policies the same terrain patches. Data: `docs/data/e8_rough_eval.csv`, training curves `docs/data/e8_rough_training.csv`.
+
+| Latency | A: falls | B: falls | A: velocity error (m/s) | B: velocity error (m/s) | A: power | B: power |
+|---|---|---|---|---|---|---|
+| 0 ms | 1.1% | 0.4% | 0.110 | 0.192 | 62 W | 72 W |
+| 20 ms | 2.1% | 0.2% | 0.140 | 0.172 | 89 W | 68 W |
+| 40 ms | 76.3% | 0.1% | 0.407 | 0.176 | 349 W | 69 W |
+| 80 ms | 100% | 1.3% | 0.731 | 0.214 | 796 W | 86 W |
+| 160 ms | 100% | 98.1% | 0.803 | 0.627 | 887 W | 393 W |
+
+- Falls follow the flat-terrain pattern (E2): A collapses at 40 ms (flat: 70.5 ± 7.6%), B holds up to 80 ms (flat: 1.0%) and fails at 160 ms (flat: 95.9%).
+- Without delay B tracks worse than A, 0.192 against 0.110 m/s. On flat ground at 1,500 iterations the two differed by 0.004 m/s.
+  On flat ground all six A and B policies lay between 0.079 and 0.088 m/s, so a gap of 0.08 m/s is unlikely to be seed noise alone; one seed per method cannot show it.
+- Training curves (means over 150-iteration windows):
+
+  | Iterations | A: terrain level | B: terrain level | A: tracking reward | B: tracking reward |
+  |---|---|---|---|---|
+  | 600-749 | 5.35 | 1.82 | 1.115 | 0.757 |
+  | 900-1,049 | 5.98 | 3.53 | 1.212 | 0.875 |
+  | 1,200-1,349 | 5.89 | 4.80 | 1.282 | 0.983 |
+  | 1,350-1,499 | 5.91 | 5.16 | 1.273 | 1.006 |
+
+  A's curriculum level has been flat since iteration 750; B's was still rising at the end. B is therefore probably under-trained on rough terrain at 1,500 iterations,
+  as B was on flat ground at 300 (E2). This is an inference from the curves; a longer run (for example 3,000 iterations) and seeds 43-44 would test it.
+- Evaluation covers levels 0-5 only. How the policies do on the hardest patches is not measured.
 
 ## Record for every run
 

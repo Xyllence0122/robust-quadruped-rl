@@ -46,6 +46,8 @@ Each file is produced by a stage of `scripts/run_missing_experiments.sh`; the pr
 | `e6_noise_300.csv`, `e6_dropout_300.csv` | E6, A, B and C1-C3 at 300 iterations | `e6` |
 | `e2_directions_iter1500.csv` | E2, velocity reached in 8 directions | `e2` |
 | `bt1_freeze_1500.csv.gz`, `bt1_freeze_1500_summary.csv` | BT1a/b at 1,500 iterations: A, B and C1 | `bt1_1500`, then `scripts/analyze_freeze.py` |
+| `e8_rough_eval.csv` | E8, A and B on rough terrain, seed 42, 0-160 ms; figure `docs/figures/rough_latency.png` | `e8`, then `plot_latency_training.py --csv results/raw/rough/eval.csv --name rough_latency --iterations 1500 --terrain "..."` |
+| `e8_rough_training.csv` | E8, training curves: mean reward, terrain curriculum level and the velocity-tracking reward term per iteration | parsed from the RSL-RL console logs `logs/rough/*.log` (lines `Mean reward`, `Curriculum/terrain_levels`, `Episode_Reward/track_lin_vel_xy_exp`) |
 
 Note: in `bt1_freeze_ab.csv.gz`, falls later than 5 s after the freeze are still marked as events, because the rollout ran on until the last robot's horizon.
 `analyze_freeze.py` censors them at 5 s. Use the script or the summary, not the raw `event` column.

@@ -36,7 +36,7 @@ METRICS = [
 
 def load(csv: Path) -> pd.DataFrame:
     df = pd.read_csv(csv)
-    df["method"] = df["run"].str.replace(r"_s\d+$", "", regex=True)
+    df["method"] = df["run"].str.replace(r"_s\d+$", "", regex=True).str.removeprefix("rough_")
     df["train_seed"] = df["run"].str.extract(r"_s(\d+)$")[0].astype(int)
     df["fall_pct"] = df["fall_rate"] * 100
     df["episode_s"] = df["episode_length"] * STEP_S
@@ -98,8 +98,10 @@ def plot(df: pd.DataFrame, stats: pd.DataFrame, args: argparse.Namespace) -> Non
                  x=0.01, ha="left", fontsize=14, fontweight="bold")
     seeds = [int(s) for s in sorted(df["train_seed"].unique())]
     episodes = int(df["eval_episodes"].iloc[0])
-    fig.text(0.01, 0.01, f"Unitree Go2, flat terrain, {args.iterations:,} PPO iterations, 4,096 robots. Lines: mean of {len(seeds)} "
-             f"training seeds {seeds}; band: ±1 std; dots: individual seeds.\n{episodes:,} evaluation episodes "
+    lines = (f"Lines: training seed {seeds[0]}." if len(seeds) == 1 else
+             f"Lines: mean of {len(seeds)} training seeds {seeds}; band: ±1 std; dots: individual seeds.")
+    fig.text(0.01, 0.01, f"Unitree Go2, {args.terrain}, {args.iterations:,} PPO iterations, 4,096 robots. {lines}\n"
+             f"{episodes:,} evaluation episodes "
              "per seed and latency. Latency is applied to sensor readings only (not the velocity command or the "
              "previous action).", color=MUTED, fontsize=9)
     fig.tight_layout(rect=(0, 0.07, 1, 0.97))
@@ -111,6 +113,7 @@ def main():
     parser.add_argument("--csv", type=Path, default=REPO / "results/raw/latency_training/eval.csv")
     parser.add_argument("--name", default="latency_training", help="file name of the summary and the figure")
     parser.add_argument("--iterations", type=int, default=300)
+    parser.add_argument("--terrain", default="flat terrain", help="terrain description for the footnote")
     parser.add_argument("--title", default="After 300 iterations, B falls less under delay but does not yet track "
                         "(under-trained)")
     args = parser.parse_args()
