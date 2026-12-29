@@ -68,13 +68,13 @@ Robustness is judged by velocity-tracking error, fall rate, and episode length, 
 | Isaac Lab 3.0.0 install and Go2 training smoke test | Done (see measurements below) |
 | RL theory notes, from MDP to PPO | Done ([`docs/THEORY_NOTES.md`](docs/THEORY_NOTES.md)) |
 | From-scratch PPO (`mini_ppo/`) on Pendulum-v1 | Done: training, deterministic evaluation, and ablations of reward normalization, value clipping, and truncation (E7) |
-| Scaled-down reproduction of Rudin et al. (2021): number of parallel robots | Done, first pass (1 training seed) |
+| Scaled-down reproduction of Rudin et al. (2021): number of parallel robots | Done (3 training seeds) |
 | Official Go2 flat baseline (3 seeds) | Trained; documentation of observations, actions, and rewards still to write |
 | Observation corruption framework | Latency, noise, dropout, freeze, and history implemented, unit-tested, and evaluated (E6) |
 | Latency experiment: Methods A, B, C (3 seeds) | Done at 300 and 1,500 iterations; at 300 the latency-trained policies were under-trained (E2) |
 | Literature survey | First pass done ([`docs/PAPER_NOTES.md`](docs/PAPER_NOTES.md)) |
 | Report | Draft ([`report/REPORT.md`](report/REPORT.md)) |
-| Missing experiments | E0, E1, E2, E3, E5, E6, E7 done; E4, E8 to run ([`docs/EXPERIMENT_GAPS.md`](docs/EXPERIMENT_GAPS.md)) |
+| Missing experiments | E0-E7 done; E8 to run ([`docs/EXPERIMENT_GAPS.md`](docs/EXPERIMENT_GAPS.md)) |
 | Next topic: *Schrödinger's Dog: Walking on Borrowed Time* | First experiment (BT1) done at 300 and 1,500 iterations: the way of walking changes how long the robot lasts without sensor data, but no single gait is best ([proposal](docs/PROPOSAL.md), [experiment plan](docs/EXPERIMENT_PLAN.md), [related work](docs/RELATED_WORK.md)) |
 
 ## Preliminary results
@@ -96,18 +96,18 @@ Reproduce: `uv run python -m mini_ppo.train --run-name rewnorm_s1`, then `uv run
 
 ![mini PPO learning curves on Pendulum-v1](docs/figures/mini_ppo_pendulum.png)
 
-### Rudin et al. (2021), scaled down: fixed batch of 98,304 samples per update (1 training seed)
+### Rudin et al. (2021), scaled down: fixed batch of 98,304 samples per update (3 training seeds)
 
 | Robots × steps per robot | Fall rate | Velocity error (m/s) | Training time |
 |---|---|---|---|
-| 512 × 192 | 9.5% | 0.157 | 8.5 min |
-| 2,048 × 48 | 7.3% | 0.144 | 4.2 min |
-| 4,096 × 24 (official) | 7.7% | 0.151 | 3.4 min |
-| 8,192 × 12 | 18.2% | 0.382 | 3.1 min |
-| 16,384 × 6 | 43.5% | 0.637 | 3.2 min |
+| 512 × 192 | 11.2 ± 3.2% | 0.162 ± 0.005 | 8.3 min |
+| 2,048 × 48 | 10.6 ± 2.9% | 0.157 ± 0.014 | 4.2 min |
+| 4,096 × 24 (official) | 9.6 ± 2.6% | 0.156 ± 0.005 | 3.4 min |
+| 8,192 × 12 | 17.6 ± 0.5% | 0.325 ± 0.104 | 3.2 min |
+| 16,384 × 6 | 36.2 ± 16.3% | 0.663 ± 0.067 | 3.2 min |
 
 More robots shorten training until each robot collects too few steps per rollout, after which the policy degrades.
-Single training seed: treat as a first pass. Scripts: `scripts/run_parallelism_sweep.sh`, `scripts/plot_parallelism_sweep.py`.
+Mean ± std over training seeds 42, 43, 44 (E4); 300 iterations, 1,024 evaluation episodes per policy. Scripts: `scripts/run_parallelism_sweep.sh`, `scripts/plot_parallelism_sweep.py`.
 
 ![Parallelism sweep on Go2 flat terrain](docs/figures/parallelism_sweep.png)
 

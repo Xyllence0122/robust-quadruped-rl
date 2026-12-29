@@ -83,7 +83,9 @@ def main():
         ax.title.set_ha("left")
     fig.suptitle("Same data per update (98,304 samples), different number of robots", x=0.01, ha="left", fontsize=14,
                  fontweight="bold")
-    fig.text(0.01, 0.005, f"Unitree Go2, flat terrain, 300 PPO updates, {df['seeds'].min()}-{df['seeds'].max()} training seeds "
+    lo, hi = df["seeds"].min(), df["seeds"].max()
+    seeds = f"{lo}" if lo == hi else f"{lo}-{hi}"
+    fig.text(0.01, 0.005, f"Unitree Go2, flat terrain, 300 PPO updates, {seeds} training seeds "
              "(bars: mean, whiskers: std). Velocity error and fall rate: 1,024 evaluation episodes per policy.", color=MUTED, fontsize=9)
     fig.tight_layout(rect=(0, 0.025, 1, 0.97))
     fig.savefig(args.out, dpi=150)

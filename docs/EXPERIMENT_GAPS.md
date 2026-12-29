@@ -10,7 +10,7 @@ Time estimates scale the measured 3.4 min for 300 iterations with 4,096 robots; 
 | E1 | Explain the lower fall rate at 20 ms | Done: a property of under-trained policies; gone at 1,500 iterations |
 | E2 | Train A, B, and C1 longer | Done: the latency-trained policies were under-trained; at 1,500 iterations they track like A |
 | E3 | History and action-history policy (Method C) | Done at 300 iterations; C1 also at 1,500 (E2) |
-| E4 | Parallelism sweep with 3 seeds | To run; plot script ready |
+| E4 | Parallelism sweep with 3 seeds | Done: the first-pass result holds |
 | E5 | Truly clean baseline (no observation noise) | Done |
 | E6 | Sensor noise and dropout | Done: latency training also protects against noise and dropout; action history most |
 | E7 | Mini PPO ablations and evaluation script | Done |
@@ -182,6 +182,19 @@ To see who walks, each policy was commanded 0.8 m/s in 8 directions (no pushes, 
 
 **Needs code.** `plot_parallelism_sweep.py` stores one curve per robot count, so extra seeds overwrite each other. It has to average over seeds first.
 **Done when.** The table reports mean and standard deviation over seeds 42, 43, and 44.
+
+**Result (2026-12-29): Done. The single-seed result holds.** Stage `e4`. Data: `docs/data/parallelism_sweep_eval.csv` (seed 42), `docs/data/parallelism_sweep_eval_s43_s44.csv`, `docs/data/parallelism_sweep_runs.csv`.
+
+| Robots × steps per robot | Fall rate | Velocity error (m/s) | Training time |
+|---|---|---|---|
+| 512 × 192 | 11.2 ± 3.2% | 0.162 ± 0.005 | 8.3 min |
+| 2,048 × 48 | 10.6 ± 2.9% | 0.157 ± 0.014 | 4.2 min |
+| 4,096 × 24 (official) | 9.6 ± 2.6% | 0.156 ± 0.005 | 3.4 min |
+| 8,192 × 12 | 17.6 ± 0.5% | 0.325 ± 0.104 | 3.2 min |
+| 16,384 × 6 | 36.2 ± 16.3% | 0.663 ± 0.067 | 3.2 min |
+
+- Up to 4,096 robots the three settings are within one standard deviation of each other; the policy degrades once each robot collects 12 steps or fewer per update.
+- 16,384 × 6 varies a lot between seeds (fall rates 18%, 43% and 48%).
 
 ## E5. Truly clean baseline
 

@@ -10,7 +10,8 @@ The commands below were reconstructed from the CSV contents (runs, latencies and
 | `latency_eval_4096x24_s42.csv` | `docs/figures/latency.png` | parallelism-sweep policy 4096 x 24, seed 42 | 0 1 2 4 8 | 1000 1001 1002 |
 | `latency_eval_512_2048_s42.csv` | `docs/figures/latency.png` | parallelism-sweep policies 512 x 192 and 2048 x 48, seed 42 | 0 1 2 4 8 | 1000 |
 | `parallelism_sweep_eval.csv` | `docs/figures/parallelism_sweep.png` | all five sweep policies, seed 42 (4096 x 24 appears twice: one evaluation was repeated) | 0 | 1000 |
-| `parallelism_sweep_runs.csv` | `docs/figures/parallelism_sweep.png` | wall time and peak VRAM per training run | - | - |
+| `parallelism_sweep_runs.csv` | `docs/figures/parallelism_sweep.png` | wall time and peak VRAM per training run, seeds 42-44 | - | - |
+| `parallelism_sweep_eval_s43_s44.csv` | `docs/figures/parallelism_sweep.png` | all five sweep policies, seeds 43 and 44 (E4) | 0 | 1000 |
 
 Command behind `latency.png` (run from `~/IsaacLab`, then `python scripts/plot_latency.py`):
 

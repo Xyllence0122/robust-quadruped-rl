@@ -10,7 +10,7 @@ On the Ubuntu machine, in the main clone:
 ```bash
 cd ~/RL/robust-quadruped-rl
 git switch docs/lab-application && git pull
-nohup scripts/run_missing_experiments.sh e4 e8 > results/raw/queue4.log 2>&1 &   # drop the stages already done
+nohup scripts/run_missing_experiments.sh e8 > results/raw/queue4.log 2>&1 &   # drop the stages already done
 tail -f results/raw/queue4.log
 ```
 
@@ -24,8 +24,8 @@ tail -f results/raw/queue4.log
 | `bt1c_1500` | Done 2026-12-29 09:50 | 2.9 h |
 | `bt1_1500` | Done 2026-12-29 09:58 | 8 min |
 | `e6` | Done 2026-12-29 10:30 | 32 min |
-| `e4` | Parallelism sweep, seeds 43 and 44 | 1 h |
-| `e8` | Rough terrain, seed 42 only | 3.8 h (smoke test: 4.5 s per iteration, 3 GB of GPU memory) |
+| `e4` | Done 2026-12-29 11:19 | 48 min |
+| `e8` | Rough terrain, seed 42 only; started 11:19 | 4.3 h (5.0 s per iteration, 3 GB of GPU memory) |
 
 After each stage: copy the CSV files to `docs/data/`, write the result into `EXPERIMENT_GAPS.md` or `EXPERIMENT_PLAN.md`, and commit.
 
@@ -37,7 +37,7 @@ After each stage: copy the CSV files to `docs/data/`, write the result into `EXP
 | E1 fewer falls at 20 ms than at 0 ms | Done | Not evaluation order, noise, or pushes. Gone at 1,500 iterations (3 seeds) |
 | E2 longer training | Done | B was under-trained. At 1,500 iterations it tracks almost like A, falls in 1% of episodes at 80 ms, and needs 27% more power. C1 needs no extra power and falls less at 160 ms |
 | E3 history | Done at 300 iterations | Action history helps in part; C2 and C3 stand still |
-| E4 parallelism, 3 seeds | To run | |
+| E4 parallelism, 3 seeds | Done | The first-pass result holds: performance drops at 12 steps per robot or fewer |
 | E5 noise-free baseline | Done | The official noise protects against latency: 70% against 93% falls at 40 ms |
 | E6 noise and dropout | Done | Latency training also protects against noise and dropout never seen in training. At 75% dropout: A 100%, B 46%, C1 17% falls |
 | E7 mini PPO | Done | Treating the time limit as a termination breaks learning: −987 against −125 |

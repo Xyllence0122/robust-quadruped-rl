@@ -1,8 +1,8 @@
 # Observation Latency in Learned Quadruped Locomotion: A Simulation Study
 
-**Status: draft.** 3 training seeds for the latency study, 1 for the parallelism sweep, flat terrain, simulation only.
+**Status: draft.** 3 training seeds throughout, flat terrain, simulation only.
 Items marked **TODO** have no data yet and link to [`EXPERIMENT_GAPS.md`](../docs/EXPERIMENT_GAPS.md).
-Revised on 2026-12-29 after experiments E1, E2, E3, E5, E6 and E7. The first draft, based on 300 training iterations, read a trade-off into results that came from under-training.
+Revised on 2026-12-29 after experiments E1-E7. The first draft, based on 300 training iterations, read a trade-off into results that came from under-training.
 
 ## Abstract
 
@@ -99,15 +99,15 @@ A policy trained without the official observation noise falls in 93% of episodes
 
 ### 4.4 Number of parallel robots
 
-One training seed, 98,304 samples per update.
+Three training seeds, 98,304 samples per update, 300 iterations.
 
 | Robots × steps | Fall rate | Velocity error (m/s) | Training time |
 |---|---|---|---|
-| 512 × 192 | 9.5% | 0.157 | 8.5 min |
-| 2,048 × 48 | 7.3% | 0.144 | 4.2 min |
-| 4,096 × 24 | 7.7% | 0.151 | 3.4 min |
-| 8,192 × 12 | 18.2% | 0.382 | 3.1 min |
-| 16,384 × 6 | 43.5% | 0.637 | 3.2 min |
+| 512 × 192 | 11.2 ± 3.2% | 0.162 ± 0.005 | 8.3 min |
+| 2,048 × 48 | 10.6 ± 2.9% | 0.157 ± 0.014 | 4.2 min |
+| 4,096 × 24 (official) | 9.6 ± 2.6% | 0.156 ± 0.005 | 3.4 min |
+| 8,192 × 12 | 17.6 ± 0.5% | 0.325 ± 0.104 | 3.2 min |
+| 16,384 × 6 | 36.2 ± 16.3% | 0.663 ± 0.067 | 3.2 min |
 
 Performance drops once each robot collects 12 steps or fewer, consistent with the roughly 25-step limit in Rudin et al. (2021).
 
@@ -140,10 +140,9 @@ Evaluated with the deterministic policy on 20 fixed episodes, the default settin
 
 ## 7. Next steps
 
-1. Repeat the parallelism sweep with 3 seeds (E4).
-2. Repeat the latency study on rough terrain (E8).
-3. Find out what B does differently to use more power: gait frequency, stance width, joint stiffness.
-4. Validate on a real quadruped, starting by measuring its actual sensor-to-action latency. **This needs hardware access.**
+1. Repeat the latency study on rough terrain (E8).
+2. Find out what B does differently to use more power: gait frequency, stance width, joint stiffness.
+3. Validate on a real quadruped, starting by measuring its actual sensor-to-action latency. **This needs hardware access.**
 
 ## References
 
